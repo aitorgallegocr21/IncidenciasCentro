@@ -11,30 +11,38 @@ Este archivo define las reglas, convenciones y límites que debe respetar cualqu
 
 ## 2. Stack tecnológico y restricciones de clase
 
-- **Lenguaje y Framework**: Java + Spring Boot (Spring Web, Spring Security, Spring Data JPA).
-- **Seguridad**:
+Tomando como referencia el proyecto de ejemplo de clase (`Repo Ejemplo / MatriculasSpring`):
+
+- **Lenguaje y Framework**: Java 25 + Spring Boot 4 (`spring-boot-starter-webmvc`, `spring-boot-starter-security`, `spring-boot-starter-security-oauth2-resource-server`, `spring-boot-starter-data-jpa`, `spring-boot-starter-validation`).
+- **Productividad**: **Lombok** (`@Getter`, `@Setter`, `@Builder`, `@NoArgsConstructor`, `@AllArgsConstructor`, `@RequiredArgsConstructor` en entidades/servicios, y `@Data` solo en DTOs sin relaciones).
+- **Seguridad y JWT**:
   - Autenticación **stateless** mediante **JWT** (sin sesiones HTTP en servidor).
+  - Generación y firma de tokens en `JwtService` con **JJWT** (`io.jsonwebtoken` `0.13.0`, HS256).
+  - Validación automática de tokens en `SecurityConfig` mediante **Spring Security OAuth2 Resource Server** (`.oauth2ResourceServer(oauth2 -> oauth2.jwt(...))`, `NimbusJwtDecoder` + `JwtValidators` + `JwtAuthenticationConverter`) en lugar de un filtro manual.
+  - Autorización por rutas (`requestMatchers`) y por método con `@EnableMethodSecurity` + `@PreAuthorize`.
   - Cifrado de contraseñas con **BCrypt** (`BCryptPasswordEncoder`).
-- **Persistencia**: Spring Data JPA (`JpaRepository`). La base de datos concreta (H2, MySQL/MariaDB o PostgreSQL) se configurará en `application.properties` según lo visto en clase.
-- **Frontend**: HTML + CSS + JavaScript puro (Vanilla JS con `fetch`), servido de forma estática o independiente sin frameworks SPA (no usar React, Angular, Vue ni similares salvo indicación expresa).
-- **Restricción estricta**: **No utilices tecnologías, librerías, anotaciones avanzadas ni patrones que no sean habituales de clase** (p. ej. no usar MapStruct, Lombok si no se ha pedido, WebFlux, OAuth2 Authorization Server, Redis, etc.). Si en algún punto hace falta introducir una librería o técnica nueva (por ejemplo la librería JWT), explícala brevemente antes de incorporarla.
+- **Persistencia**: Spring Data JPA (`JpaRepository`) con MariaDB (`mariadb-java-client`, equivalente en clase a MySQL).
+- **CORS**: `CorsConfig` implementando `WebMvcConfigurer` (`addCorsMappings`) + `.cors(Customizer.withDefaults())` en `SecurityConfig`.
+- **Frontend**: HTML + CSS + JavaScript puro (Vanilla JS con `fetch`, sin frameworks ni librerías CSS), organizado en carpeta `frontend/` (`index.html`, `css/styles.css`, `js/config.js`, `js/api.js`, `js/app.js`).
+- **Restricción estricta**: **No utilices tecnologías, librerías, anotaciones avanzadas ni patrones que no se hayan visto en clase** (p. ej. no usar MapStruct, WebFlux, Redis, frameworks frontend SPA, etc.). Si hace falta introducir algo nuevo no cubierto por el proyecto de ejemplo, explícalo brevemente antes de incorporarlo.
 
 ## 3. Arquitectura y convenciones de código
 
-Organizar el backend siguiendo la arquitectura por capas dentro del paquete base del proyecto:
+Organizar el backend siguiendo la estructura por capas vista en clase dentro del paquete base del proyecto:
 
-- `entity/` — Entidades JPA (`Usuario`, `Incidencia`, enums como `EstadoIncidencia` o `Rol`).
-- `repository/` — Interfaces `JpaRepository`.
-- `dto/` — Objetos de transferencia para peticiones y respuestas (no exponer entidades JPA ni contraseñas en las respuestas JSON).
-- `service/` — Lógica de negocio, validaciones de dominio y comprobaciones de propiedad/autoría.
-- `controller/` — Controladores `@RestController` con rutas limpias, códigos HTTP adecuados (`200`, `201`, `204`, `400`, `401`, `403`, `404`) y validación de entrada.
-- `security/` — `SecurityConfig`, filtro JWT (`OncePerRequestFilter`), utilidades/servicio JWT, `UserDetailsService` y manejo de respuestas `401`/`403` si aplica.
-- `exception/` — Manejo global de excepciones (`@RestControllerAdvice`) para devolver errores claros en JSON (especialmente útil para que el frontend los muestre).
+- `entity/` — Entidades JPA con patrón `@Builder` de Lombok (`Usuario implements UserDetails`, `Incidencia`, enums como `EstadoIncidencia` o `Rol`). Usar `@JsonIgnore` en colecciones bidireccionales y en `password` para evitar recursión y exposición de datos sensibles.
+- `repository/` — Interfaces `JpaRepository` anotadas con `@Repository`.
+- `dto/` — Objetos de transferencia (`*Request` para entrada, como `record` o clase con `@Data` y validaciones Jakarta; `*Response` para salida). No exponer entidades con contraseñas ni datos sensibles.
+- `service/` — Toda la lógica de negocio, acceso a repositorios, `AuthService`, `CustomUserDetailsService` y `JwtService`. Los controladores nunca acceden directamente a los repositorios.
+- `controller/` — Controladores `@RestController` con rutas en plural, códigos HTTP explícitos con `ResponseEntity` (`200`, `201`, `204`, `400`, `401`, `403`, `404`, `409`), `@Valid` en entradas y `@PreAuthorize` cuando aplique.
+- `config/` — `SecurityConfig` (`SecurityFilterChain`, `JwtDecoder`, `JwtAuthenticationConverter`, `PasswordEncoder`, `AuthenticationManager`) y `CorsConfig` (`WebMvcConfigurer`).
+- `exception/` — `GlobalExceptionHandler` (`@RestControllerAdvice`) y excepciones de dominio (`ResourceNotFoundException`, excepciones de conflicto/autoría, etc.).
 
 Convenciones generales:
 - Nombres de clases en `PascalCase`, métodos y variables en `camelCase`, constantes/enums en `UPPER_SNAKE_CASE`.
 - Roles con prefijo estándar de Spring Security: `ROLE_USER`, `ROLE_TECNICO`, `ROLE_ADMIN`.
-- Usar inyección de dependencias por constructor.
+- Inyección de dependencias **siempre por constructor** (directa o mediante `@RequiredArgsConstructor` de Lombok en atributos `private final`), nunca por campos con `@Autowired`.
+- No usar `Optional.get()` sin comprobar antes o usar `.map(...)` / `.orElseThrow(...)`.
 
 ## 4. Reglas de seguridad obligatorias (requisitos del enunciado)
 

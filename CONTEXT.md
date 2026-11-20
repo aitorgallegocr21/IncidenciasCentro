@@ -11,23 +11,56 @@ Guía paso a paso y documentación principal: [`README.md`](README.md).
 
 ## 2. Estado actual del repositorio
 
-- **Fase actual**: 1 (en curso) — Dependencias configuradas en [`pom.xml`](pom.xml); pendiente configurar `application.properties` y crear la estructura de paquetes.
-- **Stack configurado en `pom.xml`**:
-  - **Spring Boot `4.2.0`** (compatible con Java 25; usa `spring-boot-starter-webmvc` en lugar de `spring-boot-starter-web`).
-  - **Seguridad y JPA**: `spring-boot-starter-security`, `spring-boot-starter-data-jpa`, `spring-boot-starter-validation`.
+- **Fase actual**: 1 (completada parcialmente / lista para crear estructura de paquetes) — [`pom.xml`](pom.xml) y [`application.properties`](src/main/resources/application.properties) ya están configurados y compilando correctamente con Java 25 (`./mvnw test-compile` OK).
+- **Stack configurado actualmente en `pom.xml`**:
+  - **Spring Boot `4.2.0`** (Java 25; usa `spring-boot-starter-webmvc`).
+  - **Seguridad, JPA y Validación**: `spring-boot-starter-security`, `spring-boot-starter-security-oauth2-resource-server`, `spring-boot-starter-data-jpa`, `spring-boot-starter-validation`.
+  - **Productividad y entorno**: `lombok` (con `annotationProcessorPaths` en `maven-compiler-plugin`), `spring-boot-devtools`, `spring-boot-docker-compose`.
   - **Base de datos**: MariaDB (`org.mariadb.jdbc:mariadb-java-client`).
-  - **JWT**: `io.jsonwebtoken` (`jjwt-api`, `jjwt-impl`, `jjwt-jackson`) versión `0.13.0` (Spring Boot 4 usa Jackson 3 por defecto, pero gestiona Jackson 2 en su BOM para coexistir con `jjwt-jackson`).
-- **Código existente**: [`Main.java`](src/main/java/org/example/Main.java) sigue siendo la plantilla inicial; falta crear la clase `@SpringBootApplication` y los paquetes por capas.
+  - **JWT**: `io.jsonwebtoken` (`jjwt-api`, `jjwt-impl`, `jjwt-jackson`) versión `0.13.0` para generar tokens + `oauth2-resource-server` para validarlos.
+- **Código existente**: [`IncidenciasCentroApplication.java`](src/main/java/org/example/IncidenciasCentroApplication.java) y [`application.properties`](src/main/resources/application.properties) configurado con MariaDB, JPA y `jwt.secret`/`jwt.expiration`/`jwt.issuer`.
 - **Documentación**: `README.md`, `enunciado.md`, `AGENTS.md`, `CONTEXT.md` y `PROMPTS.md`.
 
-## 3. Modelo de dominio previsto
+## 3. Referencia del proyecto de ejemplo de clase (`Repo Ejemplo / MatriculasSpring`)
 
-- **Usuario** (`Usuario`):
-  - `id`, `username` (o `email`), `password` (hash BCrypt), `rol` (`ROLE_USER`, `ROLE_TECNICO`, `ROLE_ADMIN`), y opcionalmente un campo no sensible (p. ej. `nombreCompleto` o `departamento`) útil para el claim adicional del JWT.
+Patrones reales utilizados por el profesor en el proyecto de referencia (`PDAU/Repo Ejemplo`) que debemos seguir para no salirnos del guion:
+
+1. **Dependencias y compilación (`pom.xml`)**:
+   - **Lombok** (`org.projectlombok:lombok` como `optional` + `annotationProcessorPaths` en `maven-compiler-plugin`).
+   - **OAuth2 Resource Server** (`spring-boot-starter-security-oauth2-resource-server`) para **validar y decodificar JWT** automáticamente en Spring Security, combinado con **JJWT (`0.13.0`)** en `JwtService` para **generar/firmar** los tokens con HS256.
+   - `spring-boot-devtools` opcional y `spring-boot-starter-webmvc-test` para tests con `MockMvc` (`@WebMvcTest`).
+2. **Seguridad y flujo JWT (`config/SecurityConfig` + `service/JwtService`)**:
+   - `SecurityConfig` con `@Configuration`, `@EnableWebSecurity`, `@EnableMethodSecurity` (habilita `@PreAuthorize` en controladores).
+   - Sin `OncePerRequestFilter` manual: se usa `.oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.decoder(jwtDecoder()).jwtAuthenticationConverter(jwtAuthenticationConverter())))`.
+   - `NimbusJwtDecoder.withSecretKey(secretKey).build()` + `JwtValidators.createDefaultWithIssuer(...)` para validar firma, expiración (`exp`) y emisor (`iss`).
+   - `JwtAuthenticationConverter` + `JwtGrantedAuthoritiesConverter` configurado con `setAuthoritiesClaimName("roles")` y `setAuthorityPrefix("")` (porque los roles ya llevan `ROLE_`).
+   - En `JwtService.generateToken(Authentication)`: al leer `authentication.getAuthorities()`, **se filtra con `.filter(a -> a.startsWith("ROLE_"))`** porque Spring Security 7 / Boot 4 añade `"FACTOR_PASSWORD"` tras el login.
+   - **Diferencia con el ejemplo (requisito de nuestra práctica)**: en `Repo Ejemplo` `SecretKey` se generaba en memoria al arrancar (`Jwts.SIG.HS256.key().build()`), pero en `IncidenciasCentro` (y en su `Ejercicio.md`) debe leerse una clave persistente desde `application.properties` (ej. `jwt.secret`, `jwt.expiration`) y añadir un claim extra no sensible (más el `id` de usuario).
+   - **CORS**: `CorsConfig` (`WebMvcConfigurer`) con `allowedOriginPatterns("*")` y métodos `GET, POST, PUT, PATCH, DELETE` + `.cors(Customizer.withDefaults())` en `SecurityConfig` (permite `http://localhost:5500` y `file://` con `Origin: null`).
+3. **Autenticación y Registro (`AuthController`, `AuthService`, `CustomUserDetailsService`)**:
+   - `Usuario implements UserDetails` (con `@PrePersist` / `@PreUpdate` para fechas automáticas, `isEnabled()` ligado a `activo`, `getUsername()` devolviendo `email`).
+   - `CustomUserDetailsService` carga el usuario por email (`findByEmailIgnoreCase`).
+   - `POST /auth/login`: recibe `LoginRequest` (`record` con `@NotBlank @Email` y `@NotBlank`), llama a `authenticationManager.authenticate(...)`, captura `AuthenticationException` devolviendo `401` (`{"error": "Credenciales incorrectas"}`) o `200` con `{"token": "..."}`.
+   - `POST /auth/register`: valida DTO (`UsuarioRequest`), comprueba email duplicado lanzando excepción (`409 Conflict` desde `GlobalExceptionHandler`), cifra password con `PasswordEncoder` (`BCryptPasswordEncoder`), fuerza `ROLE_USER` y `activo = true`, y devuelve `201 Created` con `UsuarioResponse`.
+4. **Controladores, Servicios, DTOs y Excepciones**:
+   - Paquetes: `config/`, `controller/`, `service/`, `entity/`, `repository/`, `dto/`, `exception/`.
+   - DTOs nombrados como `*Request` y `*Response` (`record` o clases con `@Data @Builder`).
+   - Entidades con Lombok (`@Getter @Setter @Builder @NoArgsConstructor @AllArgsConstructor`, nunca `@Data` en entidades JPA).
+   - `GlobalExceptionHandler` (`@RestControllerAdvice`) que devuelve `400` con mapa campo->mensaje en `MethodArgumentNotValidException`, `400` en JSON malformado o argumentos inválidos, `404` en `ResourceNotFoundException` y `409` en duplicados.
+   - Obtención del usuario autenticado en servicios mediante `SecurityContextHolder.getContext().getAuthentication()` (o `Authentication` en el controlador).
+5. **Base de datos (`application.properties`)**:
+   - Patrón de propiedades: `spring.datasource.url=...createDatabaseIfNotExist=true`, `spring.jpa.hibernate.ddl-auto=update`, `spring.jpa.show-sql=true`, `spring.jpa.properties.hibernate.format_sql=true`.
+6. **Frontend (`frontend/`)**:
+   - Carpeta independiente en la raíz: `index.html`, `css/styles.css`, `js/config.js` (`API_URL`, `CLAVE_TOKEN`), `js/api.js` (wrapper `fetch` con `localStorage`, `Authorization: Bearer ...`, cierre de sesión automático ante `401` y extracción de errores JSON/texto plano), `js/app.js`. Se ejecuta por ejemplo con `python3 -m http.server 5500`.
+
+## 4. Modelo de dominio previsto
+
+- **Usuario** (`Usuario implements UserDetails`):
+  - `id`, `email` (único, usado como username de login), `nombre`, `password` (hash BCrypt, `@JsonIgnore`), `roles` (o `rol`: `ROLE_USER`, `ROLE_TECNICO`, `ROLE_ADMIN`), `activo` (`true`), fechas de auditoría.
 - **Incidencia** (`Incidencia`):
-  - `id`, `titulo`, `descripcion`, `fechaCreacion`, `estado` (`EstadoIncidencia`: `ABIERTA`, `EN_PROCESO`, `RESUELTA`), `autor` (relación `@ManyToOne` con `Usuario`).
+  - `id`, `titulo`, `descripcion`, `fechaCreacion` (`@PrePersist`), `estado` (`EstadoIncidencia`: `ABIERTA`, `EN_PROCESO`, `RESUELTA`), `autor` (`@ManyToOne` hacia `Usuario`).
 
-## 4. Matriz de permisos
+## 5. Matriz de permisos
 
 | Operación | `ROLE_USER` | `ROLE_TECNICO` | `ROLE_ADMIN` |
 | --- | :---: | :---: | :---: |
@@ -39,24 +72,24 @@ Guía paso a paso y documentación principal: [`README.md`](README.md).
 | Eliminar incidencia | No (`403`) | No (`403`) | Sí |
 | Consultar usuarios y cambiar roles | No (`403`) | No (`403`) | Sí |
 
-## 5. Diseño de endpoints previstos
+## 6. Diseño de endpoints previstos
 
 - **Autenticación (públicos)**:
-  - `POST /auth/register` — Registro con `ROLE_USER` fijo y contraseña BCrypt.
-  - `POST /auth/login` — Validación de credenciales y devolución de JWT.
+  - `POST /auth/register` — Registro con `ROLE_USER` fijo y contraseña BCrypt (`201 Created`).
+  - `POST /auth/login` — Validación de credenciales y devolución de JWT (`200 OK` / `401 Unauthorized`).
 - **Incidencias (autenticados)**:
-  - `POST /incidencias` — Crear incidencia (autor tomado del token).
-  - `GET /incidencias` — Si es `USER`, solo sus incidencias; si es `TECNICO`/`ADMIN`, todas.
-  - `GET /incidencias/{id}` — Detalle; si es `USER`, comprobar que `incidencia.autor.id == usuarioAutenticado.id` (si no, `403`).
-  - `PATCH /incidencias/{id}/estado` (o `PUT`) — Cambiar estado (`TECNICO` / `ADMIN`).
-  - `DELETE /incidencias/{id}` — Eliminar incidencia (`ADMIN`).
+  - `POST /incidencias` — Crear incidencia (autor tomado del usuario autenticado, `201 Created`).
+  - `GET /incidencias` — Si es `USER`, solo sus incidencias; si es `TECNICO`/`ADMIN`, todas (`200 OK`).
+  - `GET /incidencias/{id}` — Detalle; si es `USER`, comprobar que `incidencia.autor.id == usuarioAutenticado.id` (si no, `403 Forbidden`).
+  - `PATCH /incidencias/{id}/estado` — Cambiar estado (`TECNICO` / `ADMIN` vía `@PreAuthorize`).
+  - `DELETE /incidencias/{id}` — Eliminar incidencia (`ADMIN` vía `@PreAuthorize`, `204 No Content`).
 - **Administración de usuarios (`ROLE_ADMIN`)**:
-  - `GET /usuarios` (o `/admin/usuarios`) — Listar usuarios (sin contraseñas).
-  - `PATCH /usuarios/{id}/rol` (o `/admin/usuarios/{id}/rol`) — Cambiar rol validando que exista en los roles admitidos.
+  - `GET /usuarios` — Listar usuarios sin contraseñas (`ADMIN`).
+  - `PATCH /usuarios/{id}/rol` — Cambiar rol validando que exista en los roles admitidos (`ADMIN`).
 
-## 6. Puntos críticos a vigilar
+## 7. Puntos críticos a vigilar
 
-1. **Reto principal (IDOR en `GET /incidencias/{id}`)**: No basta con filtrar en el listado o en el frontend; el backend debe comprobar la identidad autenticada al consultar un ID concreto.
-2. **Propiedad `jwt.secret` persistente**: Configurar una clave estable en `application.properties` para que los tokens válidos sigan funcionando tras reiniciar la aplicación.
-3. **Diferencia `401` vs `403`**: Asegurar un `AuthenticationEntryPoint` (`401` cuando falta el token o es inválido/caducado) y un `AccessDeniedHandler` / excepción controlada (`403` cuando el rol o la autoría no permiten la operación).
-4. **Cuestión teórica de reflexión**: Qué pasa cuando a un usuario con un JWT válido se le cambia el rol en BD (el JWT conserva el rol antiguo hasta que caduca o vuelve a hacer login, salvo que se consulte el rol en BD en cada petición o se invalide/revoque el token).
+1. **Reto principal (IDOR en `GET /incidencias/{id}`)**: No basta con filtrar en el listado o en el frontend; el backend debe comprobar la identidad autenticada al consultar un ID concreto y lanzar una excepción que devuelva `403 Forbidden` si un `USER` pide una incidencia ajena.
+2. **Propiedad `jwt.secret` persistente**: Configurar una clave estable en `application.properties` (en vez de generarla aleatoria al arrancar como en el ejemplo inicial) para que los tokens válidos sigan funcionando tras reiniciar la aplicación.
+3. **Diferencia `401` vs `403`**: Con `oauth2ResourceServer`, Spring Security devuelve `401 Unauthorized` si falta el token o es inválido/caducado en `JwtDecoder` (y en `/auth/login` si fallan las credenciales), y `403 Forbidden` cuando falla un `@PreAuthorize` / `requestMatchers` o cuando el backend rechaza el acceso a una incidencia ajena.
+4. **Cuestión teórica de reflexión**: Qué pasa cuando a un usuario con un JWT válido se le cambia el rol en BD (el JWT conserva el claim `roles` antiguo hasta que caduca o vuelve a hacer login, salvo que se consulte en BD o se invalide/revoque el token).
