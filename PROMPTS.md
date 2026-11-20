@@ -67,6 +67,39 @@ Este archivo documenta cronológicamente las peticiones reales realizadas a la I
 
 ---
 
+## Petición #4 — Revisión, refactorización, dudas técnicas y comentarios en `Usuario` y `DetalleUsuario`
+
+- **Fecha**: 2026-11-20
+- **Prompts literales (hilo unificado de revisión y limpieza)**:
+  > Cómo ves todas las clases que he ido creando antes de crear incidencias y demás, enfocándome en Usuario y DetalleUsuario?
+  >
+  > He corregido yo solo los errores críticos. Puedes arreglar los puntos problemáticos y aplicar la limpieza que me has comentado?
+  >
+  > Para qué sirve `@Valid` en `UsuarioController`?
+  >
+  > Y las funciones de `UserDetails` que hay en `Usuario` de `getAuthorities` y demás? Para qué son y qué hacen?
+  >
+  > Puedes poner algunos comentarios muy simples explicando algunas anotaciones más raras o métodos implementados y demás en todas las clases que tenemos?
+  >
+  > Me pone este aviso en los métodos de `UserDetails` en `Usuario`: `Not annotated method overrides method annotated with @NullMarked`. Qué significa?
+- **Por qué**:
+  - Auditar todo el código creado de `Usuario` y `DetalleUsuario` antes de avanzar a `Incidencia` y JWT, corregir inconsistencias de tipos/validaciones/DTOs, dejar la entidad preparada para Spring Security (`UserDetails`), entender cada pieza incorporada (`@Valid`, `UserDetails`, `@NullMarked`) y documentar el código con comentarios simples para poder explicarlo con claridad.
+- **Qué se ha hecho**:
+  - **Revisión inicial y correcciones del alumno**: Se detectaron incompatibilidades de IDs (`Long` vs `String`), `@GetMapping` duplicado y `@PreAuthorize` con `ROLE_ADMIN`; el alumno corrigió los fallos críticos iniciales.
+  - **Limpieza y repositorios**: Se eliminaron las clases vacías `DetalleUsuarioService` y `DetalleUsuarioController`; se limpiaron imports sobrantes en `UsuarioRepository` añadiendo `findByEmailIgnoreCase`, `existsByEmailIgnoreCase` y `existsByDniIgnoreCase`; se añadió `@Repository` a `DetalleUsuarioRepository`.
+  - **Preparación de `Usuario` para seguridad**: Se implementó `UserDetails` (`getAuthorities`, `getUsername`, `isAccountNonExpired`, `isAccountNonLocked`, `isCredentialsNonExpired`, `isEnabled`) con `@JsonIgnore`.
+  - **DTOs y validación**: Se alineó `UsuarioRequest` con `Usuario` (`dni`, `@NotBlank`, `@NotNull`, `@Pattern`); se amplió `UsuarioResponse` con `Long id`, `dni`, `rol`, `activo`, `fechaNacimiento` y `fechaRegistro`; se crearon `DetalleUsuarioRequest`, `DetalleUsuarioResponse` y `CambioRolRequest` para no exponer entidades JPA ni provocar conflictos con `@NotNull` en `DetalleUsuario.usuario`.
+  - **Servicio y controlador**: Se actualizaron `UsuarioService` y `UsuarioController` con DTOs, `@Valid`, `asignarDetalleUsuario`, filtro opcional `?nombre=` en `GET /usuarios`, `updateRol` implementado y `@PreAuthorize("hasRole('ADMIN')")` en `deleteDetalleUsuario`, `updateRol` y `findAll`.
+  - **Dudas resueltas**: Se explicó el papel de `@Valid` en entradas `@RequestBody`, la función de cada método de `UserDetails` para Spring Security/BCrypt/JWT y el aviso estático `@NullMarked` de JSpecify en IntelliJ con Spring Boot 4 / Spring Security 7.
+  - **Comentarios educativos y verificación**: Se añadieron comentarios simples en todas las clases sobre anotaciones y métodos clave, verificando la compilación con `./mvnw test-compile` (`BUILD SUCCESS`).
+- **Archivos creados/modificados**:
+  - Eliminados `src/main/java/org/example/service/DetalleUsuarioService.java` y `src/main/java/org/example/controller/DetalleUsuarioController.java`
+  - Creados [`DetalleUsuarioRequest.java`](src/main/java/org/example/dto/DetalleUsuarioRequest.java), [`DetalleUsuarioResponse.java`](src/main/java/org/example/dto/DetalleUsuarioResponse.java), [`CambioRolRequest.java`](src/main/java/org/example/dto/CambioRolRequest.java)
+  - Modificados [`Usuario.java`](src/main/java/org/example/entity/Usuario.java), [`DetalleUsuario.java`](src/main/java/org/example/entity/DetalleUsuario.java), [`Rol.java`](src/main/java/org/example/entity/Rol.java), [`UsuarioRepository.java`](src/main/java/org/example/repository/UsuarioRepository.java), [`DetalleUsuarioRepository.java`](src/main/java/org/example/repository/DetalleUsuarioRepository.java), [`UsuarioRequest.java`](src/main/java/org/example/dto/UsuarioRequest.java), [`UsuarioResponse.java`](src/main/java/org/example/dto/UsuarioResponse.java), [`UsuarioService.java`](src/main/java/org/example/service/UsuarioService.java), [`UsuarioController.java`](src/main/java/org/example/controller/UsuarioController.java), [`ResourceNotFoundException.java`](src/main/java/org/example/exception/ResourceNotFoundException.java)
+  - Actualizado [`PROMPTS.md`](PROMPTS.md)
+
+---
+
 <!-- Plantilla para próximas peticiones:
 
 ## Petición #N — Título breve

@@ -5,15 +5,22 @@ import jakarta.persistence.*;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import lombok.*;
+import org.jspecify.annotations.NullMarked;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.userdetails.UserDetails;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Collection;
+import java.util.List;
 
+// En entidades JPA usamos @Getter/@Setter en vez de @Data para evitar bucles en relaciones
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-@Builder
+@Builder // Permite construir objetos con Usuario.builder()...build()
 @Entity
 @Table(
         // Restricciones con nombre para su correcta ubicación en la BD
@@ -23,7 +30,8 @@ import java.time.LocalDateTime;
                 @UniqueConstraint(name = "uk_usuarios_dni", columnNames = "dni")
         }
 )
-public class Usuario {
+// Implementa UserDetails para que Spring Security pueda autenticar a Usuario directamente
+public class Usuario implements UserDetails {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -97,6 +105,7 @@ public class Usuario {
     private LocalDateTime fechaUltimaModificacion;
 
     @Valid // Propaga la validación al detalle
+    // mappedBy: la FK está en DetalleUsuario.usuario; cascade=ALL: guarda/borra el detalle junto al usuario; orphanRemoval=true: borra el detalle si se desvincula (null)
     @OneToOne(mappedBy = "usuario", cascade = CascadeType.ALL, orphanRemoval = true)
     private DetalleUsuario detalleUsuario;
 
@@ -105,6 +114,8 @@ public class Usuario {
         this.detalleUsuario = detalle;
         if (detalle != null) detalle.setUsuario(this);
     }
+
+
 
     // FUNCIONES PARA ACTUALIZAR O INSTANCIAR DATOS AUTOMÁTICOS
 
@@ -132,6 +143,54 @@ public class Usuario {
         if (this.dni != null) {
             this.dni = this.dni.trim().toUpperCase();
         }
+    }
+
+
+
+    // FUNCIONES DE UserDetails (Spring Security) — @JsonIgnore evita exponerlas si se serializa Usuario
+
+    @JsonIgnore
+    @NullMarked // No acepta ni devuelve null
+    @Override
+    // Devuelve los permisos/roles del usuario en el formato que espera Spring Security
+    public Collection<? extends GrantedAuthority> getAuthorities() {
+        return List.of(new SimpleGrantedAuthority(rol.name()));
+    }
+
+    @JsonIgnore
+    @NullMarked
+    @Override
+    // Identificador de login: en esta app el usuario inicia sesión con su email
+    public String getUsername() {
+        return this.email;
+    }
+
+    @JsonIgnore
+    @Override
+    // Indica si la cuenta no ha caducado (no gestionamos caducidad de cuentas)
+    public boolean isAccountNonExpired() {
+        return true;
+    }
+
+    @JsonIgnore
+    @Override
+    // Indica si la cuenta no está bloqueada
+    public boolean isAccountNonLocked() {
+        return true;
+    }
+
+    @JsonIgnore
+    @Override
+    // Indica si la contraseña no ha caducado
+    public boolean isCredentialsNonExpired() {
+        return true;
+    }
+
+    @JsonIgnore
+    @Override
+    // Si activo = false, Spring Security rechaza el login automáticamente
+    public boolean isEnabled() {
+        return this.activo;
     }
 
 }

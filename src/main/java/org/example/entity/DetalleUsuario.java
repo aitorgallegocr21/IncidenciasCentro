@@ -85,7 +85,9 @@ public class DetalleUsuario {
 
     @JsonIgnore // Evita bucles infinitos al serializar a JSON
     @NotNull(message = "El detalle debe pertenecer a un usuario")
-    @OneToOne(fetch = FetchType.LAZY, optional = false) // La relación es obligatoria y se muesta cuando se llame al método, no antes
+    // LAZY: no carga el usuario hasta que se llama a getUsuario(); optional=false: relación obligatoria
+    @OneToOne(fetch = FetchType.LAZY, optional = false)
+    // Define la columna FK (usuario_id) en esta tabla detalles_usuario
     @JoinColumn(
             name = "usuario_id",
             nullable = false,
