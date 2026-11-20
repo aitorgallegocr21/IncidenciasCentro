@@ -11,9 +11,14 @@ Guía paso a paso y documentación principal: [`README.md`](README.md).
 
 ## 2. Estado actual del repositorio
 
-- **Fase actual**: 0 — Proyecto recién inicializado y documentado.
-- **Código existente**: Proyecto Maven básico ([`pom.xml`](pom.xml)) con Java 25 y [`Main.java`](src/main/java/org/example/Main.java) de plantilla. Aún **no** están añadidas las dependencias de Spring Boot ni los paquetes de la aplicación.
-- **Documentación creada**: `README.md`, `enunciado.md`, `AGENTS.md`, `CONTEXT.md` y `PROMPTS.md`.
+- **Fase actual**: 1 (en curso) — Dependencias configuradas en [`pom.xml`](pom.xml); pendiente configurar `application.properties` y crear la estructura de paquetes.
+- **Stack configurado en `pom.xml`**:
+  - **Spring Boot `4.2.0`** (compatible con Java 25; usa `spring-boot-starter-webmvc` en lugar de `spring-boot-starter-web`).
+  - **Seguridad y JPA**: `spring-boot-starter-security`, `spring-boot-starter-data-jpa`, `spring-boot-starter-validation`.
+  - **Base de datos**: MariaDB (`org.mariadb.jdbc:mariadb-java-client`).
+  - **JWT**: `io.jsonwebtoken` (`jjwt-api`, `jjwt-impl`, `jjwt-jackson`) versión `0.13.0` (Spring Boot 4 usa Jackson 3 por defecto, pero gestiona Jackson 2 en su BOM para coexistir con `jjwt-jackson`).
+- **Código existente**: [`Main.java`](src/main/java/org/example/Main.java) sigue siendo la plantilla inicial; falta crear la clase `@SpringBootApplication` y los paquetes por capas.
+- **Documentación**: `README.md`, `enunciado.md`, `AGENTS.md`, `CONTEXT.md` y `PROMPTS.md`.
 
 ## 3. Modelo de dominio previsto
 

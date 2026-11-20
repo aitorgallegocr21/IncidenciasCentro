@@ -29,6 +29,28 @@ Este archivo documenta cronológicamente las peticiones reales realizadas a la I
 
 ---
 
+## Petición #2 — Añadir dependencias al `pom.xml` compatibles con Java 25
+
+- **Fecha**: 2026-11-20
+- **Prompt literal**:
+  > Necesito que me añadas las dependencias al pom que utilizaré en las últimas versiones estables compatibles con java 25.
+- **Aclaraciones del usuario**:
+  - Driver de base de datos: **MariaDB** (`mariadb-java-client`).
+  - Librería JWT: **io.jsonwebtoken (`jjwt` `0.13.0`)** (`jjwt-api`, `jjwt-impl`, `jjwt-jackson`).
+- **Por qué**:
+  - Completar la primera parte del Paso 1 de la hoja de ruta: preparar el proyecto Maven como aplicación Spring Boot compatible con Java 25 y con todas las dependencias necesarias para API REST, seguridad, JPA, validaciones, MariaDB, JWT y testing.
+- **Qué se ha hecho**:
+  - Se comprobó la última versión estable de Spring Boot compatible con Java 25 (**`4.2.0`**) y la última versión estable de `jjwt` (**`0.13.0`**).
+  - Se actualizó `pom.xml` añadiendo `spring-boot-starter-parent:4.2.0`, las dependencias (`spring-boot-starter-webmvc`, `spring-boot-starter-security`, `spring-boot-starter-data-jpa`, `spring-boot-starter-validation`, `mariadb-java-client`, `jjwt-api`, `jjwt-impl`, `jjwt-jackson`, `spring-boot-starter-webmvc-test`, `spring-boot-starter-security-test`) y `spring-boot-maven-plugin`.
+  - Se verificó la resolución de dependencias y compilación con Java 25 ejecutando `mvn test-compile` (`BUILD SUCCESS`).
+- **Archivos creados/modificados**:
+  - Modificado [`pom.xml`](pom.xml)
+  - Actualizado [`CONTEXT.md`](CONTEXT.md)
+  - Actualizado [`README.md`](README.md)
+  - Actualizado [`PROMPTS.md`](PROMPTS.md)
+
+---
+
 <!-- Plantilla para próximas peticiones:
 
 ## Petición #N — Título breve

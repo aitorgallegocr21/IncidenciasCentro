@@ -25,7 +25,7 @@ La aplicación permite gestionar incidencias con tres niveles de acceso (`ROLE_U
 Sigue estos pasos en orden para construir y entender cada capa de la aplicación sin prisas. Se recomienda hacer al menos un **commit en Git** al terminar cada paso importante.
 
 ### Paso 1: Configurar el proyecto Spring Boot y la base de datos
-1. Actualizar [`pom.xml`](pom.xml) con el parent `spring-boot-starter-parent` y las dependencias: `spring-boot-starter-web`, `spring-boot-starter-security`, `spring-boot-starter-data-jpa`, `spring-boot-starter-validation` (opcional), el driver de la base de datos usada en clase (ej. H2 o MySQL/MariaDB) y la librería JWT (ej. `jjwt`).
+1. ~~Actualizar [`pom.xml`](pom.xml) con `spring-boot-starter-parent` (`4.2.0`) y las dependencias (`spring-boot-starter-webmvc`, `spring-boot-starter-security`, `spring-boot-starter-data-jpa`, `spring-boot-starter-validation`, `mariadb-java-client` y `jjwt` `0.13.0`)~~ *(Completado)*.
 2. Configurar `src/main/resources/application.properties` (puerto, conexión a BD, JPA/Hibernate y propiedades `jwt.secret` y `jwt.expiration`).
 3. Crear la estructura de paquetes por capas: `entity`, `repository`, `dto`, `service`, `controller`, `security`, `exception`.
 
@@ -76,15 +76,16 @@ Sigue estos pasos en orden para construir y entender cada capa de la aplicación
 
 ## 3. Requisitos, instalación y ejecución
 
-> [!IMPORTANT]
-> Sección pendiente de completar cuando se añadan las dependencias de Spring Boot y la configuración definitiva de base de datos.
-
 - **Requisitos previos**:
-  - JDK 21 o 25 (actualmente [`pom.xml`](pom.xml) especifica Java 25).
-  - Maven (o wrapper `./mvnw`).
-  - Base de datos (por confirmar según clase: H2 / MySQL / MariaDB).
-- **Configuración**: pendiente de crear `src/main/resources/application.properties` con conexión a BD, `jwt.secret` y `jwt.expiration`.
-- **Ejecución backend**: `./mvnw spring-boot:run` (una vez configurado Spring Boot).
+  - JDK 25+ (el proyecto compila con `java.version=25`).
+  - Maven 3.9+ (o wrapper `./mvnw`).
+  - Servidor **MariaDB** en ejecución para la base de datos de desarrollo.
+- **Stack configurado en [`pom.xml`](pom.xml)**:
+  - **Spring Boot `4.2.0`** (`spring-boot-starter-webmvc`, `spring-boot-starter-security`, `spring-boot-starter-data-jpa`, `spring-boot-starter-validation` y starters `-test`).
+  - **MariaDB**: `mariadb-java-client` (versión gestionada por Spring Boot).
+  - **JWT**: `jjwt` `0.13.0` (`jjwt-api`, `jjwt-impl`, `jjwt-jackson`).
+- **Configuración**: pendiente de crear `src/main/resources/application.properties` con conexión a MariaDB, `jwt.secret` y `jwt.expiration`.
+- **Ejecución backend**: `mvn spring-boot:run` (una vez creada la clase principal `@SpringBootApplication` y `application.properties`).
 - **Ejecución frontend**: pendiente de implementar (se servirá desde Spring Boot en `http://localhost:8080` o mediante servidor estático local).
 
 ---
@@ -118,6 +119,8 @@ El registro completo y detallado de todas las peticiones, motivos y cambios apli
 
 1. **Inicialización y documentación de la práctica**:
    > Esto es una práctica que tengo que realizar. En un directorio más arriba de este proyecto, tengo un .txt con el enunciado completo sobre lo que hay que hacer exactamente con detalle. Quiero que lo analices y crees un README con lo que va a ser la app. un enunciado.md que contendrá exactamente el mismo enunciado pero formateado en .md, un AGENTS.md con instrucciones para los agentes, un CONTEXT.md con el contexto del proyecto también para los agentes y un archivo también en Markdown con las peticiones que le vaya haciendo a la IA bien documentadas con lo que he pedido, el porqué, lo que se ha hecho y modificado. Te tienes que basar en el enunciado para entender el proyecto completo y saber cómo documentar estos archivos. En el README vas a incorporar los pasos que debo seguir en orden si puede ser para ir haciéndolos uno a uno tranquilamente y entendiendo todo. Te preguntaré sobre todo dudas para entender cómo hacer todo. Haz que no sean super extensos pero que contengan toda la información relevante y necesaria que pienses que es importante además de los detalles.
+2. **Configuración de dependencias en `pom.xml`**:
+   > Necesito que me añadas las dependencias al pom que utilizaré en las últimas versiones estables compatibles con java 25.
 
 ---
 
@@ -126,6 +129,7 @@ El registro completo y detallado de todas las peticiones, motivos y cambios apli
 ### Decisiones técnicas iniciales
 - **Arquitectura por capas** (`entity`, `repository`, `dto`, `service`, `controller`, `security`, `exception`): elegida para separar responsabilidades, mantener los controladores limpios y evitar exponer entidades JPA (y campos sensibles como contraseñas) en las respuestas JSON.
 - **Documentación viva para trabajar con IA** (`AGENTS.md`, `CONTEXT.md`, `PROMPTS.md`): creada al inicio para asegurar que la IA respete las tecnologías vistas en clase, mantenga el contexto del proyecto y registre fielmente los prompts reales.
+- **Spring Boot `4.2.0` + `jjwt` `0.13.0` + MariaDB**: se optó por Spring Boot `4.2.0` por ser la última versión estable compatible con Java 25. En Spring Boot 4 el starter web pasa a llamarse `spring-boot-starter-webmvc` (y los de test se dividen por módulo, como `spring-boot-starter-webmvc-test` y `spring-boot-starter-security-test`).
 
 ### Problemas encontrados y soluciones
 - *(Se irá completando conforme surjan incidencias durante el desarrollo).*
