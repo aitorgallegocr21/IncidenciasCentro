@@ -51,6 +51,22 @@ Este archivo documenta cronológicamente las peticiones reales realizadas a la I
 
 ---
 
+## Petición #3 — Añadir anotaciones `@Pattern` en `Usuario` y `DetalleUsuario`
+
+- **Fecha**: 2026-11-20
+- **Prompt literal**:
+  > Crea los Pattern en cada campo necesario en las clases de Usuario y Detalle, como email, dni, teléfono, ...
+- **Por qué**:
+  - Definir expresiones regulares (`@Pattern`) precisas para validar el formato de los campos de `Usuario` y `DetalleUsuario` (email con dominio válido, DNI/NIE, nombres, dirección, teléfono español y código postal) evitando errores de sintaxis en patrones complejos.
+- **Qué se ha hecho**:
+  - Se añadieron las anotaciones `@Pattern` con sus mensajes de validación en [`Usuario`](src/main/java/org/example/entity/Usuario.java) (`email`, `dni`, `nombre`, `apellidos`) y en [`DetalleUsuario`](src/main/java/org/example/entity/DetalleUsuario.java) (`calle`, `numero`, `poblacion`, `provincia`, `telefono`, `codigoPostal`).
+- **Archivos creados/modificados**:
+  - Modificado [`src/main/java/org/example/entity/Usuario.java`](src/main/java/org/example/entity/Usuario.java)
+  - Modificado [`src/main/java/org/example/entity/DetalleUsuario.java`](src/main/java/org/example/entity/DetalleUsuario.java)
+  - Actualizado [`PROMPTS.md`](PROMPTS.md)
+
+---
+
 <!-- Plantilla para próximas peticiones:
 
 ## Petición #N — Título breve
