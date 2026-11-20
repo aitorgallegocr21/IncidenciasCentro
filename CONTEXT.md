@@ -19,6 +19,7 @@ Guía paso a paso y documentación principal: [`README.md`](README.md).
   - **Base de datos**: MariaDB (`org.mariadb.jdbc:mariadb-java-client`).
   - **JWT**: `io.jsonwebtoken` (`jjwt-api`, `jjwt-impl`, `jjwt-jackson`) versión `0.13.0` para generar tokens + `oauth2-resource-server` para validarlos.
 - **Código existente**: [`IncidenciasCentroApplication.java`](src/main/java/org/example/IncidenciasCentroApplication.java) y [`application.properties`](src/main/resources/application.properties) configurado con MariaDB, JPA y `jwt.secret`/`jwt.expiration`/`jwt.issuer`.
+- **Docker**: [`docker/compose.yaml`](docker/compose.yaml) (MariaDB 11 con volumen local en `docker/mariadb-data/`, configurable con `DOCKER_UID`/`DOCKER_GID` para compatibilidad entre PCs con `idmapped`).
 - **Documentación**: `README.md`, `enunciado.md`, `AGENTS.md`, `CONTEXT.md` y `PROMPTS.md`.
 
 ## 3. Referencia del proyecto de ejemplo de clase (`Repo Ejemplo / MatriculasSpring`)
