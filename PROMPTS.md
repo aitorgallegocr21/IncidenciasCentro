@@ -100,6 +100,24 @@ Este archivo documenta cronológicamente las peticiones reales realizadas a la I
 
 ---
 
+## Petición #5 — Implementación base de la entidad `Incidencia`, sus DTOs y revisión de avances
+
+- **Fecha**: 2026-11-22
+- **Prompt literal**:
+  > Puedes crearme los atributos de Incidencia con sus anotaciones y validaciones y la clase entera menos la relación con Usuario que eso lo intento hacer yo? Yo también intentaré diseñar IncidenciaController y demás. El Repository ya lo tengo creado. Si ves algún error o recomendación de mejora, coméntamela. Puedes crearme también los DTOs necesarios para Incidencia?
+- **Por qué**:
+  - Construir los atributos básicos, validaciones y callbacks JPA (`@PrePersist`) de la entidad `Incidencia` junto con sus DTOs de entrada y salida siguiendo las convenciones del proyecto, dejando la relación `@ManyToOne` con `Usuario` y la lógica del controlador/servicio para que las implemente el alumno, y revisar `IncidenciaRepository` y `UsuarioController`.
+- **Qué se ha hecho**:
+  - Se implementó [`Incidencia.java`](src/main/java/org/example/entity/Incidencia.java) con `id`, `titulo`, `descripcion`, `fechaCreacion` (`updatable = false`), `estado` (`@Enumerated(EnumType.STRING)` con valor inicial `EstadoIncidencia.ABIERTA`), `@PrePersist` (`onCreate()`) y un comentario `TODO` donde añadir la relación con `Usuario`.
+  - Se crearon los DTOs [`IncidenciaRequest.java`](src/main/java/org/example/dto/IncidenciaRequest.java) (`titulo`, `descripcion` validados), [`IncidenciaResponse.java`](src/main/java/org/example/dto/IncidenciaResponse.java) (`id`, `titulo`, `descripcion`, `fechaCreacion`, `estado`, `autorId`, `autorNombre`, `autorEmail`) y [`CambioEstadoRequest.java`](src/main/java/org/example/dto/CambioEstadoRequest.java) (`estado` para `PATCH /incidencias/{id}/estado`).
+  - Se revisaron [`IncidenciaRepository.java`](src/main/java/org/example/repository/IncidenciaRepository.java) y [`UsuarioController.java`](src/main/java/org/example/controller/UsuarioController.java), aportando recomendaciones de mejora y compilando con `./mvnw test-compile` (`BUILD SUCCESS`).
+- **Archivos creados/modificados**:
+  - Modificado [`src/main/java/org/example/entity/Incidencia.java`](src/main/java/org/example/entity/Incidencia.java)
+  - Creados [`IncidenciaRequest.java`](src/main/java/org/example/dto/IncidenciaRequest.java), [`IncidenciaResponse.java`](src/main/java/org/example/dto/IncidenciaResponse.java), [`CambioEstadoRequest.java`](src/main/java/org/example/dto/CambioEstadoRequest.java)
+  - Actualizado [`PROMPTS.md`](PROMPTS.md)
+
+---
+
 <!-- Plantilla para próximas peticiones:
 
 ## Petición #N — Título breve

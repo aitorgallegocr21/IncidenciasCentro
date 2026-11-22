@@ -21,7 +21,7 @@ public class UsuarioController {
 
     private final UsuarioService usuarioService;
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'USER', 'TECNICO')")
     @PostMapping("/{usuarioId}/detalle-usuario")
     public ResponseEntity<DetalleUsuarioResponse> createDetalleUsuario(
             @PathVariable Long usuarioId, // Toma {usuarioId} de la URL
@@ -33,7 +33,7 @@ public class UsuarioController {
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
-    @PreAuthorize("hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'USER', 'TECNICO')")
     @GetMapping("/{usuarioId}/detalle-usuario")
     public ResponseEntity<DetalleUsuarioResponse> findDetalleUsuario(@PathVariable Long usuarioId) {
         return usuarioService.findDetalleUsuario(usuarioId)

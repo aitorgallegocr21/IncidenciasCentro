@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import lombok.*;
+import org.apache.logging.log4j.util.Lazy;
 import org.jspecify.annotations.NullMarked;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -108,6 +109,10 @@ public class Usuario implements UserDetails {
     // mappedBy: la FK está en DetalleUsuario.usuario; cascade=ALL: guarda/borra el detalle junto al usuario; orphanRemoval=true: borra el detalle si se desvincula (null)
     @OneToOne(mappedBy = "usuario", cascade = CascadeType.ALL, orphanRemoval = true)
     private DetalleUsuario detalleUsuario;
+
+    @OneToMany(mappedBy = "autor", fetch = FetchType.LAZY)
+    @JsonIgnore
+    private List<Incidencia> incidencias;
 
     // Función auxiliar para mantener sincronizada la relación bidireccional 1:1
     public void asignarDetalleUsuario(DetalleUsuario detalle) {
