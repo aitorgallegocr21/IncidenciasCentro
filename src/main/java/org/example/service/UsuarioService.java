@@ -24,9 +24,11 @@ public class UsuarioService {
 
     @Transactional // Abre una transacción de BD; si algo falla hace rollback automático
     public Optional<DetalleUsuarioResponse> createDetalleUsuario(Long usuarioId, DetalleUsuarioRequest request) {
+        // Si el usuario no existe, devuelve un Optional.empty()
         return usuarioRepository.findById(usuarioId).map(usuario -> {
             DetalleUsuario destino = usuario.getDetalleUsuario();
             if (destino == null) {
+                // Crea nuevo Detalle y vincula las claves foráneas para que no queden nulas con la función de Usuario
                 destino = new DetalleUsuario();
                 usuario.asignarDetalleUsuario(destino);
             }

@@ -21,18 +21,19 @@ public class UsuarioController {
 
     private final UsuarioService usuarioService;
 
-    // TODO (Seguridad): comprobar que usuarioId pertenece al usuario autenticado o es ADMIN (evitar IDOR)
+    @PreAuthorize("hasAnyRole('ADMIN', 'USER')")
     @PostMapping("/{usuarioId}/detalle-usuario")
     public ResponseEntity<DetalleUsuarioResponse> createDetalleUsuario(
             @PathVariable Long usuarioId, // Toma {usuarioId} de la URL
-            @Valid @RequestBody DetalleUsuarioRequest request // @Valid activa las validaciones del DTO antes de ejecutar el método
+            @Valid @RequestBody DetalleUsuarioRequest request // @Valid activa las validaciones del DTO antes
+            // de ejecutar la función. Devuelve 400 Bad Request si la validación falla
     ) {
         return usuarioService.createDetalleUsuario(usuarioId, request)
                 .map(detalle -> ResponseEntity.status(HttpStatus.CREATED).body(detalle))
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
-    // TODO (Seguridad): comprobar que usuarioId pertenece al usuario autenticado o es ADMIN (evitar IDOR)
+    @PreAuthorize("hasAnyRole('ADMIN', 'USER')")
     @GetMapping("/{usuarioId}/detalle-usuario")
     public ResponseEntity<DetalleUsuarioResponse> findDetalleUsuario(@PathVariable Long usuarioId) {
         return usuarioService.findDetalleUsuario(usuarioId)
