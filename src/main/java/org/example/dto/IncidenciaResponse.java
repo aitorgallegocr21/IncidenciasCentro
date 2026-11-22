@@ -18,6 +18,7 @@ public class IncidenciaResponse {
     private String titulo;
     private String descripcion;
     private LocalDateTime fechaCreacion;
+    private LocalDateTime fechaResolucion;
     private EstadoIncidencia estado;
     private Long autorId;
     private String autorNombre;

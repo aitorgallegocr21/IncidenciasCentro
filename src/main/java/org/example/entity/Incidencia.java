@@ -36,6 +36,10 @@ public class Incidencia {
     @Column(name = "fecha_creacion", nullable = false, updatable = false)
     private LocalDateTime fechaCreacion;
 
+    @Column(name = "fecha_resolucion")
+    @Builder.Default // Por defecto null
+    private LocalDateTime fechaResolucion = null;
+
     @NotNull(message = "El estado es obligatorio")
     @Enumerated(EnumType.STRING) // Guarda el Enum como texto ('ABIERTA', 'EN_PROCESO', 'RESUELTA')
     @Column(nullable = false, length = 20)
@@ -59,6 +63,18 @@ public class Incidencia {
         }
         if (this.estado == null) {
             this.estado = EstadoIncidencia.ABIERTA;
+        }
+    }
+
+    // Actualiza la fecha de resolución de cada incidencia cuando se resuelve
+    @PreUpdate
+    protected void onUpdate() {
+        if (this.estado == EstadoIncidencia.RESUELTA) {
+            if (this.fechaResolucion == null) {
+                this.fechaResolucion = LocalDateTime.now();
+            }
+        } else {
+            this.fechaResolucion = null;
         }
     }
 
