@@ -11,5 +11,4 @@ public interface IncidenciaRepository extends JpaRepository<Incidencia, Long> {
 
     // Devuelve las incidencias creadas por un usuario concreto.
     List<Incidencia> findByAutorId(Long autorId);
-
 }

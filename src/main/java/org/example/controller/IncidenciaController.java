@@ -26,10 +26,9 @@ public class IncidenciaController {
             @Valid @RequestBody IncidenciaRequest request,
             Authentication authentication
     ) {
-        IncidenciaResponse response =
-                incidenciaService.createIncidencia(request, authentication);
-
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+        return ResponseEntity.status(HttpStatus.CREATED).body(
+                incidenciaService.createIncidencia(request, authentication)
+        );
     }
 
     @PreAuthorize("hasAnyRole('ADMIN', 'USER', 'TECNICO')")
@@ -38,6 +37,15 @@ public class IncidenciaController {
         return ResponseEntity.status(HttpStatus.OK).body(
                 incidenciaService.findAll(authentication)
         );
+    }
+
+    @PreAuthorize("hasAnyRole('ADMIN', 'USER', 'TECNICO')")
+    @GetMapping("/{id}")
+    public ResponseEntity<IncidenciaResponse> findById(
+            Authentication authentication,
+            @PathVariable Long id
+    ) {
+        return ResponseEntity.ok(incidenciaService.findById(id, authentication));
     }
 
 }
