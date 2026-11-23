@@ -136,6 +136,8 @@ Este archivo documenta cronológicamente las peticiones reales realizadas a la I
 
 ---
 
+
+
 <!-- Plantilla para próximas peticiones:
 
 ## Petición #N — Título breve

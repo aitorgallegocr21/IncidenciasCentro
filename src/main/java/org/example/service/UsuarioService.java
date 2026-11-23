@@ -10,7 +10,6 @@ import org.example.entity.Usuario;
 import org.example.exception.ResourceNotFoundException;
 import org.example.repository.DetalleUsuarioRepository;
 import org.example.repository.UsuarioRepository;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,6 +23,7 @@ public class UsuarioService {
 
     private final UsuarioRepository usuarioRepository;
     private final DetalleUsuarioRepository detalleUsuarioRepository;
+    private final UsuarioAutenticadoService usuarioAutenticadoService;
 
     @Transactional
     public DetalleUsuarioResponse createDetalleUsuario(
@@ -31,7 +31,7 @@ public class UsuarioService {
             DetalleUsuarioRequest request,
             Authentication authentication
     ) {
-        Usuario destino = obtenerUsuarioAutorizado(usuarioId, authentication);
+        Usuario destino = usuarioAutenticadoService.obtenerUsuarioAutorizado(usuarioId, authentication);
 
         // Se crea el detalle de usuario con todos los datos que se hayan puesto en el request si todo es correcto
         DetalleUsuario detalle = destino.getDetalleUsuario();
@@ -54,7 +54,7 @@ public class UsuarioService {
 
     @Transactional(readOnly = true) // Transacción de solo lectura (más eficiente para consultas)
     public DetalleUsuarioResponse findDetalleUsuario(Long usuarioId, Authentication authentication) {
-        Usuario destino = obtenerUsuarioAutorizado(usuarioId, authentication);
+        Usuario destino = usuarioAutenticadoService.obtenerUsuarioAutorizado(usuarioId, authentication);
 
         // Se devuelve el detalle o excepción dependiendo de su existencia o no
         DetalleUsuario detalle = destino.getDetalleUsuario();
@@ -64,7 +64,7 @@ public class UsuarioService {
 
     @Transactional
     public void deleteDetalleUsuario(Long usuarioId, Authentication authentication) {
-        Usuario destino = obtenerUsuarioAutorizado(usuarioId, authentication);
+        Usuario destino = usuarioAutenticadoService.obtenerUsuarioAutorizado(usuarioId, authentication);
         DetalleUsuario detalle = destino.getDetalleUsuario();
         if (detalle == null) {
             throw new ResourceNotFoundException("Este usuario no tiene datos de detalle");
@@ -128,32 +128,6 @@ public class UsuarioService {
                 .codigoPostal(detalle.getCodigoPostal())
                 .comentarios(detalle.getComentarios())
                 .build();
-    }
-
-    /**
-     * Busca el usuario de la ruta y comprueba que quien llama sea ese usuario o ADMIN.
-     * Se comparte entre las operaciones de crear, consultar y borrar el detalle.
-     */
-    private Usuario obtenerUsuarioAutorizado(Long usuarioId, Authentication authentication) {
-        Usuario solicitante = usuarioRepository.findByEmailIgnoreCase(authentication.getName())
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "No se encontró el usuario autenticado"
-                ));
-
-        boolean esAdmin = authentication.getAuthorities().stream()
-                .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
-
-        // Se comprueba antes de buscar el destino para no revelar si existe un ID ajeno.
-        if (!esAdmin && !solicitante.getId().equals(usuarioId)) {
-            throw new AccessDeniedException(
-                    "No tienes permiso para acceder al detalle de otro usuario"
-            );
-        }
-
-        return usuarioRepository.findById(usuarioId)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "No se encontró el usuario con id " + usuarioId
-                ));
     }
 
 }
