@@ -118,6 +118,24 @@ Este archivo documenta cronológicamente las peticiones reales realizadas a la I
 
 ---
 
+## Petición #6 — Unificar autorización por propietario en los endpoints de detalle de usuario
+
+- **Fecha**: 2026-11-23
+- **Prompt literal**:
+  > Vale. Puedes aplicar esta comprobación en los demás métodos y qutiar y extraer el código repetido en funciones y demás? Ya que se hacerlo perfectamente ya y lo he entendido.Se puede hacer de otra forma más idiomática o fácil que resulte menos tedioso y sea más seguro o con el mismo nivel de seguridad? [@UsuarioService.java](file:///media/usumaniana/CORSAIR%201TB/Formación/Grado%20Superior%20Desarrollo%20de%20Aplicaciones%20Multiplataforma/2º%20Año/PDAU/UT3/API%20incidencias%20centro%20JWT/IncidenciasCentro/src/main/java/org/example/service/UsuarioService.java)
+- **Por qué**:
+  - Aplicar una regla coherente de propiedad en las operaciones del detalle de usuario, evitar duplicar la búsqueda del solicitante/destino y la comprobación de rol, y valorar una forma de implementación más clara sin reducir la seguridad.
+- **Qué se ha hecho**:
+  - Se extrajo a `obtenerUsuarioAutorizado` la carga del usuario autenticado, la búsqueda del usuario de la ruta y la regla `ADMIN o propietario`; se usa al crear, consultar y borrar el detalle. Para usuarios no administradores se compara primero el ID de la ruta con el propio, evitando revelar si existe un ID ajeno.
+  - `findDetalleUsuario` obtiene el detalle desde la relación del usuario destino, evitando buscarlo por error usando el ID del usuario como si fuera el ID del detalle.
+  - El borrado permite al propietario y a `ADMIN`, devuelve `404` si no existe el usuario o su detalle, y el controller devuelve `204` al completarse.
+  - Se mantuvieron las operaciones generales de listado y modificación de roles limitadas a `ADMIN`.
+- **Archivos creados/modificados**:
+  - Modificados [`src/main/java/org/example/service/UsuarioService.java`](src/main/java/org/example/service/UsuarioService.java), [`src/main/java/org/example/controller/UsuarioController.java`](src/main/java/org/example/controller/UsuarioController.java) y [`CONTEXT.md`](CONTEXT.md)
+  - Actualizado [`PROMPTS.md`](PROMPTS.md)
+
+---
+
 <!-- Plantilla para próximas peticiones:
 
 ## Petición #N — Título breve

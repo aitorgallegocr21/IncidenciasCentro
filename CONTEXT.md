@@ -94,3 +94,10 @@ Patrones reales utilizados por el profesor en el proyecto de referencia (`PDAU/R
 2. **Propiedad `jwt.secret` persistente**: Configurar una clave estable en `application.properties` (en vez de generarla aleatoria al arrancar como en el ejemplo inicial) para que los tokens válidos sigan funcionando tras reiniciar la aplicación.
 3. **Diferencia `401` vs `403`**: Con `oauth2ResourceServer`, Spring Security devuelve `401 Unauthorized` si falta el token o es inválido/caducado en `JwtDecoder` (y en `/auth/login` si fallan las credenciales), y `403 Forbidden` cuando falla un `@PreAuthorize` / `requestMatchers` o cuando el backend rechaza el acceso a una incidencia ajena.
 4. **Cuestión teórica de reflexión**: Qué pasa cuando a un usuario con un JWT válido se le cambia el rol en BD (el JWT conserva el claim `roles` antiguo hasta que caduca o vuelve a hacer login, salvo que se consulte en BD o se invalide/revoque el token).
+
+## 8. Control de acceso en los endpoints de detalle de usuario
+
+- `POST`, `GET` y `DELETE /usuarios/{usuarioId}/detalle-usuario` permiten actuar sobre el propio detalle al usuario autenticado y sobre cualquier detalle a `ADMIN`.
+- `UsuarioService.obtenerUsuarioAutorizado(...)` centraliza la búsqueda del solicitante por email, la búsqueda del usuario destino y la regla `ROLE_ADMIN o mismo ID`; la verificación se aplica en el servicio para no depender solo del controller.
+- `findDetalleUsuario` lee el detalle mediante `destino.getDetalleUsuario()`; no debe usar `DetalleUsuarioRepository.findById(usuarioId)`, porque el ID del usuario y el ID del detalle son distintos.
+- Las operaciones administrativas `GET /usuarios` y `PATCH /usuarios/{id}/rol` siguen limitadas a `ADMIN`.

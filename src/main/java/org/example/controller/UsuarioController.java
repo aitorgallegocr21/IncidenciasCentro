@@ -6,12 +6,12 @@ import org.example.dto.CambioRolRequest;
 import org.example.dto.DetalleUsuarioRequest;
 import org.example.dto.DetalleUsuarioResponse;
 import org.example.dto.UsuarioResponse;
-import org.example.entity.DetalleUsuario;
 import org.example.exception.ResourceNotFoundException;
 import org.example.service.UsuarioService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -27,14 +27,11 @@ public class UsuarioController {
     @PostMapping("/{usuarioId}/detalle-usuario")
     public ResponseEntity<DetalleUsuarioResponse> createDetalleUsuario(
             @PathVariable Long usuarioId,
-            @Valid @RequestBody DetalleUsuarioRequest request
+            @Valid @RequestBody DetalleUsuarioRequest request,
+            Authentication authentication
     ) {
-        // Si el servicio devuelve null, se lanza excepción hacia el manejador global, porque no existe el usuario
         DetalleUsuarioResponse detalle = usuarioService
-                .createDetalleUsuario(usuarioId, request)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "No se encontró el usuario con id " + usuarioId
-                ));
+                .createDetalleUsuario(usuarioId, request, authentication);
 
         // Si es correcto, se devuuelve el estado correcto de cración con el cuerpo de DetalleUsuarioResponse
         return ResponseEntity.status(HttpStatus.CREATED).body(detalle);
@@ -43,25 +40,20 @@ public class UsuarioController {
     @PreAuthorize("hasAnyRole('ADMIN', 'USER', 'TECNICO')")
     @GetMapping("/{usuarioId}/detalle-usuario")
     public ResponseEntity<DetalleUsuarioResponse> findDetalleUsuario(
-            @PathVariable Long usuarioId
+            @PathVariable Long usuarioId,
+            Authentication authentication
     ) {
-        DetalleUsuarioResponse detalle = usuarioService.findDetalleUsuario(usuarioId)
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "No se encontró el detalle del usuario con id " + usuarioId
-                ));
-
+        DetalleUsuarioResponse detalle = usuarioService.findDetalleUsuario(usuarioId, authentication);
         return ResponseEntity.ok(detalle);
     }
 
-    @PreAuthorize("hasRole('ADMIN')") // Spring añade "ROLE_" automáticamente -> comprueba ROLE_ADMIN
+    @PreAuthorize("hasAnyRole('ADMIN', 'USER', 'TECNICO')")
     @DeleteMapping("/{usuarioId}/detalle-usuario")
-    public ResponseEntity<Void> deleteDetalleUsuario(@PathVariable Long usuarioId) {
-        if (!usuarioService.deleteDetalleUsuario(usuarioId)) {
-            throw new ResourceNotFoundException(
-                    "No se encontró el detalle del usuario con id " + usuarioId
-            );
-        }
-
+    public ResponseEntity<Void> deleteDetalleUsuario(
+            @PathVariable Long usuarioId,
+            Authentication authentication
+    ) {
+        usuarioService.deleteDetalleUsuario(usuarioId, authentication);
         return ResponseEntity.noContent().build();
     }
 
