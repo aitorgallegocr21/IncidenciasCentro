@@ -85,7 +85,10 @@ public class UsuarioService {
         });
     }
 
+
+
     // Métodos auxiliares para convertir entidades JPA en DTOs seguros de respuesta
+
     private UsuarioResponse toUsuarioResponse(Usuario usuario) {
         return UsuarioResponse.builder()
                 .id(usuario.getId())

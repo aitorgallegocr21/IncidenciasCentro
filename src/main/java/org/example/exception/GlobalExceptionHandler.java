@@ -1,8 +1,9 @@
 package org.example.exception;
 
-import org.example.dto.DetalleUsuarioResponse;
+import org.springframework.context.support.DefaultMessageSourceResolvable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -11,6 +12,28 @@ import java.time.Instant;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    // Excepción cuando los datos no son válidos (Validaciones de Java)
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<ApiError> handleValidation(MethodArgumentNotValidException ex) {
+        // Mensaje que se muestra sobre la excepción. Muestra mensaje genérico si el campo de la anotación es nulo.
+        String message = ex.getBindingResult().getFieldErrors().stream()
+                .map(error -> error.getDefaultMessage() != null
+                        ? error.getDefaultMessage()
+                        : "El valor del campo no es válido")
+                .findFirst()
+                .orElse("La petición contiene datos no válidos");
+
+        ApiError error = new ApiError(
+                Instant.now(),
+                HttpStatus.BAD_REQUEST.value(),
+                "Bad Request",
+                message
+        );
+
+        return ResponseEntity.badRequest().body(error);
+    }
+
+    // Excepción para cuando no se encuentran datos necesarios
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<ApiError> handleNotFound(ResourceNotFoundException ex) {
         ApiError error = new ApiError(
