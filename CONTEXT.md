@@ -4,23 +4,25 @@ Resumen técnico vivo del proyecto **IncidenciasCentro** para orientar rápidame
 
 ## 1. Qué es el proyecto
 
-API REST en **Spring Boot** con autenticación **JWT** y un frontend básico en **HTML + JavaScript** para registrar y gestionar incidencias de un centro educativo (averías en aulas, problemas con equipos informáticos, etc.).
+API REST en **Spring Boot** con autenticación **JWT**, preparada para acompañarse de un frontend básico en **HTML + JavaScript**, para registrar y gestionar incidencias de un centro educativo (averías en aulas, problemas con equipos informáticos, etc.). El frontend aún no está implementado.
 
 Referencia completa de requisitos: [`enunciado.md`](enunciado.md).
 Guía paso a paso y documentación principal: [`README.md`](README.md).
 
 ## 2. Estado actual del repositorio
 
-- **Fase actual**: 1 (completada parcialmente / lista para crear estructura de paquetes) — [`pom.xml`](pom.xml) y [`application.properties`](src/main/resources/application.properties) ya están configurados y compilando correctamente con Java 25 (`./mvnw test-compile` OK).
+- **Fase actual**: backend implementado; queda pendiente el frontend, las comprobaciones manuales de aceptación, la reflexión teórica y la preparación final de GitHub/vídeo. No se han solicitado pruebas automatizadas.
 - **Stack configurado actualmente en `pom.xml`**:
   - **Spring Boot `4.2.0`** (Java 25; usa `spring-boot-starter-webmvc`).
   - **Seguridad, JPA y Validación**: `spring-boot-starter-security`, `spring-boot-starter-security-oauth2-resource-server`, `spring-boot-starter-data-jpa`, `spring-boot-starter-validation`.
   - **Productividad y entorno**: `lombok` (con `annotationProcessorPaths` en `maven-compiler-plugin`), `spring-boot-devtools`, `spring-boot-docker-compose`.
   - **Base de datos**: MariaDB (`org.mariadb.jdbc:mariadb-java-client`).
   - **JWT**: `io.jsonwebtoken` (`jjwt-api`, `jjwt-impl`, `jjwt-jackson`) versión `0.13.0` para generar tokens + `oauth2-resource-server` para validarlos.
-- **Código existente**: [`IncidenciasCentroApplication.java`](src/main/java/org/example/IncidenciasCentroApplication.java) y [`application.properties`](src/main/resources/application.properties) configurado con MariaDB, JPA y `jwt.secret`/`jwt.expiration`/`jwt.issuer`.
-- **Docker**: [`docker/compose.yaml`](docker/compose.yaml) (MariaDB 11 con volumen local en `docker/mariadb-data/`, configurable con `DOCKER_UID`/`DOCKER_GID` para compatibilidad entre PCs con `idmapped`).
-- **Documentación**: `README.md`, `enunciado.md`, `AGENTS.md`, `CONTEXT.md` y `PROMPTS.md`.
+- **Código existente**: entidades de usuarios, detalles e incidencias; DTOs; mappers; repositorios; servicios; controladores REST; configuración de seguridad JWT/BCrypt/CORS; manejo global de excepciones.
+- **Configuración**: [`application.properties`](src/main/resources/application.properties) usa MariaDB local, JPA y `jwt.secret`/`jwt.expiration`/`jwt.issuer`. Valores orientados a la práctica local.
+- **Docker**: [`docker/compose.yaml`](docker/compose.yaml) y `.env.example` para MariaDB 11. `.env` y `docker/mariadb-data/` son locales y están excluidos de Git.
+- **Documentación**: `README.md` es la guía de entrega y uso; `enunciado.md` conserva la especificación; `AGENTS.md` define convenciones; `PROMPTS.md` registra el trabajo asistido por IA.
+- **Git**: `.gitignore` excluye compilación, archivos de IDE, secretos locales y datos de MariaDB.
 
 ## 3. Referencia del proyecto de ejemplo de clase (`Repo Ejemplo / MatriculasSpring`)
 

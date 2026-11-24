@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IncidenciasCentro · Gestión JWT</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <div class="app-shell">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="brand">
+                <div class="brand-icon" aria-hidden="true">⚡</div>
+                <div>
+                    <span class="brand-title">IncidenciasCentro</span>
+                    <span class="brand-sub">API REST · JWT</span>
+                </div>
+            </div>
+
+            <div class="nav-section">
+                <span class="nav-label">Espacio de trabajo</span>
+                <button class="nav-btn active" data-view="incidents">
+                    <span class="nav-icon">📋</span>
+                    <span>Incidencias</span>
+                </button>
+                <button class="nav-btn" data-view="profile">
+                    <span class="nav-icon">🪪</span>
+                    <span>Mi perfil y detalle</span>
+                </button>
+                <button class="nav-btn" data-view="users">
+                    <span class="nav-icon">👥</span>
+                    <span>Usuarios y roles</span>
+                    <span class="nav-tag">ADMIN</span>
+                </button>
+            </div>
+
+            <div class="nav-section">
+                <span class="nav-label">Herramientas API</span>
+                <button class="nav-btn" data-view="postman">
+                    <span class="nav-icon">🧪</span>
+                    <span>Consola Postman</span>
+                </button>
+                <button class="nav-btn" data-view="history">
+                    <span class="nav-icon">📜</span>
+                    <span>Historial crudo</span>
+                    <span class="nav-count" id="history-count">0</span>
+                </button>
+            </div>
+
+            <div class="sidebar-footer">
+                <div class="api-config-box">
+                    <label for="api-base-url">URL Base API</label>
+                    <div class="api-url-row">
+                        <input id="api-base-url" type="url" placeholder="http://localhost:8080">
+                        <button id="save-base-url" class="btn btn-ghost btn-xs" title="Guardar URL base">OK</button>
+                    </div>
+                </div>
+                <div class="api-status-row">
+                    <span class="status-dot" id="api-dot"></span>
+                    <span id="api-status-text">Comprobando API...</span>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main content -->
+        <div class="main-area">
+            <header class="topbar">
+                <div class="topbar-left">
+                    <button id="mobile-menu-btn" class="btn btn-ghost btn-sm mobile-only" aria-label="Menú">☰</button>
+                    <div>
+                        <div class="breadcrumb">CENTRO EDUCATIVO / <span id="view-crumb">INCIDENCIAS</span></div>
+                        <h1 id="view-title">Incidencias</h1>
+                    </div>
+                </div>
+
+                <div class="topbar-right">
+                    <div id="session-pill" class="session-pill guest">
+                        <span class="session-dot"></span>
+                        <div class="session-info">
+                            <strong id="session-name">Sin sesión</strong>
+                            <small id="session-role">Invitado</small>
+                        </div>
+                    </div>
+                    <button id="btn-inspect-jwt" class="btn btn-ghost btn-sm hidden" title="Ver claims del JWT">JWT</button>
+                    <button id="btn-open-auth" class="btn btn-primary btn-sm">Iniciar sesión / Registro</button>
+                    <button id="btn-logout" class="btn btn-danger-outline btn-sm hidden">Cerrar sesión</button>
+                </div>
+            </header>
+
+            <!-- Global Feedback / Validation Banner -->
+            <div id="feedback-container" class="feedback-container" aria-live="polite"></div>
+
+            <main class="content">
+                <!-- VIEW: INCIDENCIAS -->
+                <section id="view-incidents" class="view active">
+                    <div class="toolbar">
+                        <div class="toolbar-filters">
+                            <input id="incident-search" type="search" placeholder="Buscar por título, descripción o autor...">
+                            <select id="incident-status-filter">
+                                <option value="">Todos los estados</option>
+                                <option value="ABIERTA">ABIERTA</option>
+                                <option value="EN_PROCESO">EN_PROCESO</option>
+                                <option value="RESUELTA">RESUELTA</option>
+                            </select>
+                            <button id="btn-reload-incidents" class="btn btn-outline btn-sm">↻ Recargar</button>
+                        </div>
+                        <button id="btn-new-incident" class="btn btn-primary">＋ Nueva incidencia</button>
+                    </div>
+
+                    <!-- Consulta directa por ID (para probar GET /incidencias/{id} y 403/404) -->
+                    <div class="panel lookup-bar">
+                        <div class="lookup-info">
+                            <strong>Consultar incidencia por ID</strong>
+                            <span class="muted">Prueba <code>GET /incidencias/{id}</code> (un <code>USER</code> solo puede ver las suyas; ajenas devuelven <code>403</code>).</span>
+                        </div>
+                        <form id="form-lookup-incident" class="lookup-form">
+                            <input id="lookup-incident-id" type="number" min="1" placeholder="ID (ej. 1)" required>
+                            <button type="submit" class="btn btn-outline btn-sm">Consultar</button>
+                        </form>
+                    </div>
+
+                    <div id="lookup-result" class="panel hidden"></div>
+
+                    <div id="incidents-grid" class="cards-grid">
+                        <div class="empty-state">Inicia sesión para cargar las incidencias.</div>
+                    </div>
+                </section>
+
+                <!-- VIEW: MI PERFIL Y DETALLE -->
+                <section id="view-profile" class="view hidden">
+                    <div class="grid-2">
+                        <div class="panel">
+                            <div class="panel-header">
+                                <h2>Identidad autenticada (JWT)</h2>
+                                <span class="badge badge-neutral" id="profile-role-badge">SIN SESIÓN</span>
+                            </div>
+                            <div id="profile-jwt-summary" class="kv-list">
+                                <p class="muted">Inicia sesión para ver tus datos extraídos del token.</p>
+                            </div>
+                        </div>
+
+                        <div class="panel">
+                            <div class="panel-header">
+                                <h2>Detalle de usuario</h2>
+                                <div class="inline-actions">
+                                    <input id="detail-user-id" type="number" min="1" placeholder="ID usuario" class="input-xs">
+                                    <button id="btn-load-detail" class="btn btn-outline btn-xs">Cargar</button>
+                                    <button id="btn-delete-detail" class="btn btn-danger-outline btn-xs">Eliminar</button>
+                                </div>
+                            </div>
+                            <p class="muted small-note">
+                                Gestiona <code>/usuarios/{id}/detalle-usuario</code>. Un usuario solo puede ver/editar su propio ID; <code>ADMIN</code> puede gestionar cualquiera.
+                            </p>
+                            <form id="form-user-detail" class="form-grid" novalidate>
+                                <div class="field">
+                                    <label for="det-calle">Calle *</label>
+                                    <input id="det-calle" name="calle" required minlength="2" maxlength="120" placeholder="Calle Mayor">
+                                </div>
+                                <div class="field">
+                                    <label for="det-numero">Número *</label>
+                                    <input id="det-numero" name="numero" required maxlength="20" placeholder="12B">
+                                </div>
+                                <div class="field">
+                                    <label for="det-poblacion">Población *</label>
+                                    <input id="det-poblacion" name="poblacion" required minlength="2" maxlength="80" placeholder="Madrid">
+                                </div>
+                                <div class="field">
+                                    <label for="det-provincia">Provincia *</label>
+                                    <input id="det-provincia" name="provincia" required minlength="2" maxlength="60" placeholder="Madrid">
+                                </div>
+                                <div class="field">
+                                    <label for="det-telefono">Teléfono *</label>
+                                    <input id="det-telefono" name="telefono" required placeholder="+34612345678 o 612345678">
+                                </div>
+                                <div class="field">
+                                    <label for="det-cp">Código Postal *</label>
+                                    <input id="det-cp" name="codigoPostal" required minlength="5" maxlength="5" placeholder="28001">
+                                </div>
+                                <div class="field full">
+                                    <label for="det-comentarios">Comentarios</label>
+                                    <textarea id="det-comentarios" name="comentarios" maxlength="500" rows="2" placeholder="Observaciones opcionales (máx. 500 caracteres)"></textarea>
+                                </div>
+                                <div class="field full form-actions">
+                                    <button type="submit" class="btn btn-primary">Guardar detalle</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- VIEW: USUARIOS Y ROLES (ADMIN) -->
+                <section id="view-users" class="view hidden">
+                    <div class="toolbar">
+                        <div class="toolbar-filters">
+                            <input id="user-filter-name" type="search" placeholder="Filtrar por nombre (?nombre=...)">
+                            <button id="btn-load-users" class="btn btn-primary btn-sm">Cargar usuarios</button>
+                        </div>
+                        <span class="muted small-note">Requiere <code>ROLE_ADMIN</code> · <code>GET /usuarios</code> y <code>PATCH /usuarios/{id}/rol</code></span>
+                    </div>
+
+                    <div id="users-container" class="panel">
+                        <div class="empty-state">Pulsa «Cargar usuarios» para consultar el listado (solo administradores).</div>
+                    </div>
+                </section>
+
+                <!-- VIEW: CONSOLA POSTMAN -->
+                <section id="view-postman" class="view hidden">
+                    <div class="panel presets-panel">
+                        <div class="presets-header">
+                            <strong>Plantillas rápidas de la API</strong>
+                            <span class="muted">Carga cualquier endpoint con su método, ruta y JSON de ejemplo</span>
+                        </div>
+                        <div class="presets-list" id="postman-presets"></div>
+                    </div>
+
+                    <div class="postman-layout">
+                        <!-- Request Builder -->
+                        <div class="panel postman-pane">
+                            <div class="panel-header">
+                                <h2>Petición HTTP</h2>
+                                <div class="inline-actions">
+                                    <button id="pm-format-json" class="btn btn-ghost btn-xs">Formatear JSON</button>
+                                </div>
+                            </div>
+
+                            <div class="pm-url-bar">
+                                <select id="pm-method" aria-label="Método HTTP">
+                                    <option value="GET">GET</option>
+                                    <option value="POST">POST</option>
+                                    <option value="PATCH">PATCH</option>
+                                    <option value="PUT">PUT</option>
+                                    <option value="DELETE">DELETE</option>
+                                </select>
+                                <input id="pm-path" type="text" value="/incidencias" placeholder="/incidencias o /usuarios/1/rol">
+                                <button id="pm-send" class="btn btn-primary">Enviar ↗</button>
+                            </div>
+
+                            <div class="pm-auth-row">
+                                <label for="pm-auth-mode">Autenticación:</label>
+                                <select id="pm-auth-mode">
+                                    <option value="session">Usar JWT de la sesión actual</option>
+                                    <option value="none">Sin token (probar 401)</option>
+                                    <option value="custom">Token personalizado / inválido (probar 401)</option>
+                                </select>
+                                <input id="pm-custom-token" type="text" class="hidden" placeholder="Pega aquí un JWT o un texto inválido...">
+                            </div>
+
+                            <div class="field">
+                                <label for="pm-headers">Cabeceras adicionales (JSON opcional)</label>
+                                <textarea id="pm-headers" class="code-input" rows="2" spellcheck="false" placeholder='{"Accept": "application/json"}'></textarea>
+                            </div>
+
+                            <div class="field">
+                                <label for="pm-body">Cuerpo JSON (Body)</label>
+                                <textarea id="pm-body" class="code-input" rows="9" spellcheck="false" placeholder='{\n  "titulo": "...",\n  "descripcion": "..."\n}'></textarea>
+                            </div>
+                        </div>
+
+                        <!-- Response Viewer -->
+                        <div class="panel postman-pane">
+                            <div class="panel-header">
+                                <h2>Respuesta</h2>
+                                <div class="pm-meta-badges" id="pm-res-meta">
+                                    <span class="badge badge-neutral">Sin enviar</span>
+                                </div>
+                            </div>
+
+                            <div class="tabs">
+                                <button class="tab-btn active" data-pm-tab="body">Cuerpo</button>
+                                <button class="tab-btn" data-pm-tab="raw-req">Petición cruda</button>
+                                <button class="tab-btn" data-pm-tab="raw-res">Respuesta cruda</button>
+                                <button class="tab-btn" data-pm-tab="headers">Cabeceras</button>
+                            </div>
+
+                            <pre id="pm-res-output" class="code-output">Envía una petición para ver la respuesta completa de la API.</pre>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- VIEW: HISTORIAL CRUDO -->
+                <section id="view-history" class="view hidden">
+                    <div class="toolbar">
+                        <div class="toolbar-filters">
+                            <input id="history-filter" type="search" placeholder="Filtrar historial por ruta, método o código HTTP...">
+                            <select id="history-source-filter">
+                                <option value="">Todos los orígenes</option>
+                                <option value="UI">Interfaz</option>
+                                <option value="Postman">Postman</option>
+                            </select>
+                        </div>
+                        <button id="btn-clear-history" class="btn btn-danger-outline btn-sm">🗑 Limpiar historial</button>
+                    </div>
+
+                    <div class="history-layout">
+                        <div class="panel history-list-pane">
+                            <div id="history-list" class="history-list">
+                                <div class="empty-state">Todavía no se han realizado peticiones.</div>
+                            </div>
+                        </div>
+
+                        <div class="panel history-detail-pane">
+                            <div class="panel-header">
+                                <h2>Inspección en crudo (Raw HTTP)</h2>
+                                <div class="inline-actions" id="history-detail-actions"></div>
+                            </div>
+                            <div id="history-detail-content" class="history-detail-content">
+                                <p class="muted">Selecciona una petición del historial para ver la petición y respuesta HTTP en crudo.</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </main>
+        </div>
+    </div>
+
+    <!-- MODAL: AUTH (LOGIN / REGISTER) -->
+    <dialog id="modal-auth" class="modal">
+        <div class="modal-header">
+            <div class="tabs modal-tabs">
+                <button class="tab-btn active" data-auth-tab="login">Iniciar sesión</button>
+                <button class="tab-btn" data-auth-tab="register">Registrarse</button>
+            </div>
+            <button class="btn-close" data-close-modal="modal-auth" aria-label="Cerrar">×</button>
+        </div>
+
+        <div id="auth-error-box" class="inline-alert hidden"></div>
+
+        <!-- Login Form -->
+        <form id="form-login" class="form-stack" novalidate>
+            <div class="field">
+                <label for="login-email">Email *</label>
+                <input id="login-email" name="email" type="email" required maxlength="150" placeholder="usuario@centro.es">
+            </div>
+            <div class="field">
+                <label for="login-password">Contraseña *</label>
+                <input id="login-password" name="password" type="password" required maxlength="100" placeholder="••••••••">
+            </div>
+            <button type="submit" class="btn btn-primary btn-full">Entrar</button>
+        </form>
+
+        <!-- Register Form -->
+        <form id="form-register" class="form-grid hidden" novalidate>
+            <div class="field full">
+                <label for="reg-email">Email *</label>
+                <input id="reg-email" name="email" type="email" required maxlength="150" placeholder="ana@centro.es">
+            </div>
+            <div class="field">
+                <label for="reg-dni">DNI / NIE *</label>
+                <input id="reg-dni" name="dni" required minlength="9" maxlength="9" placeholder="12345678Z">
+            </div>
+            <div class="field">
+                <label for="reg-fecha">Fecha nacimiento *</label>
+                <input id="reg-fecha" name="fechaNacimiento" type="date" required>
+            </div>
+            <div class="field">
+                <label for="reg-nombre">Nombre *</label>
+                <input id="reg-nombre" name="nombre" required minlength="2" maxlength="60" placeholder="Ana">
+            </div>
+            <div class="field">
+                <label for="reg-apellidos">Apellidos *</label>
+                <input id="reg-apellidos" name="apellidos" required minlength="2" maxlength="100" placeholder="García López">
+            </div>
+            <div class="field full">
+                <label for="reg-password">Contraseña * (mín. 8 caracteres)</label>
+                <input id="reg-password" name="password" type="password" required minlength="8" maxlength="100" placeholder="Mínimo 8 caracteres">
+            </div>
+            <div class="field full">
+                <p class="muted small-note">El registro público siempre asigna el rol inicial <code>ROLE_USER</code>.</p>
+                <button type="submit" class="btn btn-primary btn-full">Crear cuenta</button>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- MODAL: NUEVA INCIDENCIA -->
+    <dialog id="modal-incident" class="modal">
+        <div class="modal-header">
+            <h2>Nueva incidencia</h2>
+            <button class="btn-close" data-close-modal="modal-incident" aria-label="Cerrar">×</button>
+        </div>
+        <div id="incident-error-box" class="inline-alert hidden"></div>
+        <form id="form-new-incident" class="form-stack" novalidate>
+            <div class="field">
+                <label for="inc-titulo">Título * (3–120 caracteres)</label>
+                <input id="inc-titulo" name="titulo" required minlength="3" maxlength="120" placeholder="Ej. Proyector del aula 204 no enciende">
+                <small class="char-counter" id="inc-titulo-count">0 / 120</small>
+            </div>
+            <div class="field">
+                <label for="inc-descripcion">Descripción * (10–2000 caracteres)</label>
+                <textarea id="inc-descripcion" name="descripcion" required minlength="10" maxlength="2000" rows="4" placeholder="Describe qué ocurre, en qué aula o equipo..."></textarea>
+                <small class="char-counter" id="inc-desc-count">0 / 2000</small>
+            </div>
+            <p class="muted small-note">El autor, la fecha de creación y el estado inicial (<code>ABIERTA</code>) se asignan en el servidor.</p>
+            <button type="submit" class="btn btn-primary btn-full">Registrar incidencia</button>
+        </form>
+    </dialog>
+
+    <!-- MODAL: INSPECTOR JWT -->
+    <dialog id="modal-jwt" class="modal modal-wide">
+        <div class="modal-header">
+            <h2>Inspector del Token JWT</h2>
+            <button class="btn-close" data-close-modal="modal-jwt" aria-label="Cerrar">×</button>
+        </div>
+        <div class="form-stack">
+            <div class="field">
+                <label>Token Bearer actual</label>
+                <textarea id="jwt-raw-token" class="code-input" rows="3" readonly></textarea>
+            </div>
+            <div class="field">
+                <label>Claims decodificados (Payload)</label>
+                <pre id="jwt-decoded-payload" class="code-output"></pre>
+            </div>
+            <div class="inline-actions">
+                <button id="btn-copy-jwt" class="btn btn-outline btn-sm">Copiar token</button>
+                <button data-close-modal="modal-jwt" class="btn btn-primary btn-sm">Cerrar</button>
+            </div>
+        </div>
+    </dialog>
+
+    <script src="js/config.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>

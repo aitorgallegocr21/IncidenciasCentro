@@ -277,6 +277,22 @@ Este archivo documenta cronológicamente las peticiones reales realizadas a la I
   - Modificados `src/main/java/org/example/config/SecurityConfig.java` y `CONTEXT.md`
   - Actualizado `PROMPTS.md`
 
+### Paso 9 — Preparar documentación de entrega para GitHub
+
+- **Fecha**: 2026-11-24
+- **Prompt literal**:
+  > Puedes crear el .gitignore y modificar el README y toda la documentación necesaria que se pide, bien estructurada para subirla a github? No hace falta hacer pruebas automatizadas. Lo de las credenciales tampoco es problema, porque solo sirve como tarea para el profesor, sabes? Qué recomiendas más hacer teniendo en cuenta el enunciado y demás?
+- **Propósito**:
+  - Dejar el repositorio documentado de acuerdo con el estado real y los apartados de entrega del enunciado.
+- **Qué se ha hecho**:
+  - Reescrito el README como guía de instalación, ejecución, rutas, preparación de roles, ejemplos de API, lista de verificaciones manuales y pendientes de entrega.
+  - Añadido `.gitignore` para artefactos de Maven, IDE, variables locales y datos persistentes de MariaDB.
+  - Añadido `.env.example` para facilitar el arranque local de Docker Compose sin versionar `.env`.
+  - Actualizado el resumen del estado en `CONTEXT.md`.
+- **Archivos creados/modificados**:
+  - Creado `.gitignore` y `.env.example`.
+  - Modificados `README.md`, `CONTEXT.md` y `PROMPTS.md`.
+
 <!-- Plantilla para próximas peticiones:
 
 ## Petición #N — Título breve
