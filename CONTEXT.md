@@ -117,4 +117,5 @@ Patrones reales utilizados por el profesor en el proyecto de referencia (`PDAU/R
 - `service/AuthService.registrar` inyecta ese bean, rechaza email o DNI duplicados, guarda `passwordEncoder.encode(request.getPassword())`, asigna siempre `ROLE_USER` y devuelve `UsuarioResponse` sin la contraseña.
 - `DuplicateResourceException` se convierte en HTTP `409 Conflict` por `GlobalExceptionHandler`.
 - El mapeo de entidades a DTOs de respuesta se centraliza en `mapper/UsuarioMapper` y `mapper/IncidenciaMapper`; `AuthService`, `UsuarioService` e `IncidenciaService` los reutilizan para evitar duplicar conversiones.
-- Aún no existe `POST /auth/register` ni configuración de seguridad que lo exponga; el siguiente paso didáctico es explicar y añadir la capa HTTP, junto con la configuración que permita el registro público.
+- `POST /auth/register` está expuesto por `AuthController` y es público.
+- `config/SecurityConfig` hace que la API sea stateless, valida JWT firmados con la clave de `jwt.secret` y exige el emisor configurado en `jwt.issuer`; también convierte el claim `roles` en autoridades de Spring. El login aún no genera tokens, así que la emisión del JWT es el siguiente paso didáctico.

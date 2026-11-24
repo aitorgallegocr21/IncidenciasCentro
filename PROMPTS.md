@@ -190,6 +190,21 @@ Este archivo documenta cronológicamente las peticiones reales realizadas a la I
   - Modificado `src/main/java/org/example/exception/GlobalExceptionHandler.java`
   - Actualizados `CONTEXT.md` y `PROMPTS.md`
 
+### Paso 3 — Endpoint de registro y validación de JWT en la API
+
+- **Fecha**: 2026-11-24
+- **Continuación literal**:
+  > Vale. Pues seguimos con la seguridad. [@AuthService.java](file:///media/usumaniana/CORSAIR%201TB/Formación/Grado%20Superior%20Desarrollo%20de%20Aplicaciones%20Multiplataforma/2º%20Año/PDAU/UT3/API%20incidencias%20centro%20JWT/IncidenciasCentro/src/main/java/org/example/service/AuthService.java)
+- **Propósito didáctico**:
+  - Continuar la ruta iniciada con «Ya tengo estructurado todo sobre los endpoints y demás. Ahora pasamos al tema de seguridad y registro y login. En esta parte estoy totalmente perdido. Me tienes que guiar y explicar todo para que yo lo entienda», explicando cómo se expone el registro y cómo Spring protege el resto de rutas mediante JWT.
+- **Qué se ha hecho**:
+  - Se creó `AuthController` con `POST /auth/register`, validación `@Valid` y respuesta `201 Created`.
+  - Se creó `SecurityConfig`: permite el registro y login sin token, desactiva sesiones y formularios, exige token en las demás rutas y configura la validación HS256, expiración/emisor y conversión del claim `roles`.
+  - La generación del token y el endpoint de login quedan para el siguiente paso.
+- **Archivos creados/modificados**:
+  - Creados `src/main/java/org/example/controller/AuthController.java` y `src/main/java/org/example/config/SecurityConfig.java`
+  - Actualizados `CONTEXT.md` y `PROMPTS.md`
+
 <!-- Plantilla para próximas peticiones:
 
 ## Petición #N — Título breve
