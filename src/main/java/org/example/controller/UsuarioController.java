@@ -6,7 +6,6 @@ import org.example.dto.CambioRolRequest;
 import org.example.dto.DetalleUsuarioRequest;
 import org.example.dto.DetalleUsuarioResponse;
 import org.example.dto.UsuarioResponse;
-import org.example.exception.ResourceNotFoundException;
 import org.example.service.UsuarioService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -61,23 +60,21 @@ public class UsuarioController {
     @PatchMapping("/{id}/rol")
     public ResponseEntity<UsuarioResponse> updateRol(
             @PathVariable Long id,
-            @Valid @RequestBody CambioRolRequest request
+            @Valid @RequestBody CambioRolRequest request,
+            Authentication authentication
     ) {
-        UsuarioResponse response = usuarioService.updateRol(id, request.getRol())
-                .orElseThrow(() -> new ResourceNotFoundException(
-                        "No se encontró el detalle del usuario con id " + id
-                ));
-
+        UsuarioResponse response = usuarioService.updateRol(id, request, authentication);
         return ResponseEntity.ok(response);
     }
 
     @PreAuthorize("hasRole('ADMIN')")
     @GetMapping
     // @RequestParam(required = false) permite filtrar con /usuarios?nombre=ana o listar todos con /usuarios
-    public ResponseEntity<List<UsuarioResponse>> findAll(@RequestParam(required = false) String nombre) {
-        List<UsuarioResponse> usuarios = (nombre != null && !nombre.isBlank())
-                ? usuarioService.findByNombre(nombre.trim())
-                : usuarioService.findAll();
+    public ResponseEntity<List<UsuarioResponse>> findAll(
+            @RequestParam(required = false) String nombre,
+            Authentication authentication
+    ) {
+        List<UsuarioResponse> usuarios = usuarioService.findAll(nombre, authentication);
         return ResponseEntity.ok(usuarios);
     }
 

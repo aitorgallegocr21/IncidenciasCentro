@@ -2,6 +2,7 @@ package org.example.controller;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.example.dto.CambioEstadoRequest;
 import org.example.dto.IncidenciaRequest;
 import org.example.dto.IncidenciaResponse;
 import org.example.service.IncidenciaService;
@@ -46,6 +47,18 @@ public class IncidenciaController {
             @PathVariable Long id
     ) {
         return ResponseEntity.ok(incidenciaService.findById(id, authentication));
+    }
+
+    @PreAuthorize("hasAnyRole('ADMIN', 'TECNICO')")
+    @PatchMapping("/{id}/estado")
+    public ResponseEntity<IncidenciaResponse> updateEstado(
+            @PathVariable Long id,
+            @Valid @RequestBody CambioEstadoRequest request,
+            Authentication authentication
+    ) {
+        return ResponseEntity.status(HttpStatus.OK).body(
+            incidenciaService.updateEstado(id, request, authentication)
+        );
     }
 
 }

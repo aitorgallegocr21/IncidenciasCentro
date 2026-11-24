@@ -138,6 +138,24 @@ Este archivo documenta cronológicamente las peticiones reales realizadas a la I
 
 
 
+## Petición #7 — Revisar el cambio de rol y unificar las comprobaciones de seguridad
+
+- **Fecha**: 2026-11-24
+- **Petición (redacción corregida)**:
+  > ¿Cómo valoras el método y el endpoint para cambiar el rol? ¿Cumplen los requisitos de seguridad y funcionamiento? Aplica en `UsuarioService` los principios de seguridad y validación de `IncidenciaService`, adaptados a las operaciones de usuario.
+  >
+  > Después, reduce la duplicación trasladando las comprobaciones de seguridad compartidas a `UsuarioAutenticadoService` o a una alternativa común que resulte profesional, ordenada y segura. Evita crear servicios innecesarios: conserva en cada servicio de dominio las validaciones específicas de sus datos. No añadas una entrada nueva a `PROMPTS.md`; integra el trabajo en esta petición.
+- **Por qué**:
+  - El cambio de rol y el listado de usuarios estaban protegidos en el controlador, pero el servicio no repetía esa autorización. Añadir defensa en profundidad evita que una llamada desde otra parte de la aplicación eluda la regla. Al aplicar las mismas comprobaciones a las incidencias apareció lógica de autenticación y roles duplicada en `UsuarioService` e `IncidenciaService`. Centralizar esa parte en el servicio existente de usuario autenticado mantiene una sola definición de las reglas comunes, mientras que las validaciones de campos e identificadores permanecen junto a la lógica de cada dominio.
+- **Qué se ha hecho**:
+  - Se mantuvo `@PreAuthorize("hasRole('ADMIN')")` y se añadió la comprobación administrativa correspondiente en el servicio para listar usuarios y cambiar roles, pasando `Authentication` desde el controlador.
+  - El cambio de rol comprueba defensivamente que el request y el rol no sean nulos. El handler devuelve `400 Bad Request`; el enum `Rol` restringe los valores admitidos y `@Valid` aplica `@NotNull` a las peticiones HTTP.
+  - Se añadieron en `IncidenciaService` comprobaciones defensivas de autenticación y roles, valores del request e identificadores. El cambio de estado requiere un técnico o administrador en el servicio además de la protección del controlador.
+  - Se centralizaron en `UsuarioAutenticadoService` las comprobaciones reutilizables de usuario autenticado, administrador y técnico/administrador. Ambos servicios usan esta lógica común; las validaciones propias de cada request e ID siguen en sus respectivos servicios.
+  - Se documentó que los JWT emitidos antes de un cambio de rol mantienen los permisos incluidos hasta que caduquen o se renueven; modificar el rol en la base de datos no actualiza automáticamente las autoridades de esos tokens.
+- **Archivos creados/modificados**:
+  - Modificados `src/main/java/org/example/service/UsuarioService.java`, `src/main/java/org/example/service/IncidenciaService.java`, `src/main/java/org/example/service/UsuarioAutenticadoService.java`, `src/main/java/org/example/controller/UsuarioController.java`, `src/main/java/org/example/controller/IncidenciaController.java`, `src/main/java/org/example/exception/GlobalExceptionHandler.java` y `CONTEXT.md`.
+
 <!-- Plantilla para próximas peticiones:
 
 ## Petición #N — Título breve

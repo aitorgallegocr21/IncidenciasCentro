@@ -101,9 +101,12 @@ Patrones reales utilizados por el profesor en el proyecto de referencia (`PDAU/R
 - `UsuarioService.obtenerUsuarioAutorizado(...)` centraliza la búsqueda del solicitante por email, la búsqueda del usuario destino y la regla `ROLE_ADMIN o mismo ID`; la verificación se aplica en el servicio para no depender solo del controller.
 - `findDetalleUsuario` lee el detalle mediante `destino.getDetalleUsuario()`; no debe usar `DetalleUsuarioRepository.findById(usuarioId)`, porque el ID del usuario y el ID del detalle son distintos.
 - Las operaciones administrativas `GET /usuarios` y `PATCH /usuarios/{id}/rol` siguen limitadas a `ADMIN`.
+- `UsuarioService` vuelve a comprobar el rol `ADMIN` en las operaciones de listado y cambio de rol, además del `@PreAuthorize` del controlador; así la autorización se mantiene también si el servicio se invoca desde otro punto.
+- `PATCH /usuarios/{id}/rol` acepta solo valores del enum `Rol`; `@NotNull` en el DTO genera `400` para un cuerpo sin rol y el servicio rechaza también una petición nula o sin rol.
 
 ## 9. Utilidades del usuario autenticado
 
 - `UsuarioAutenticadoService` centraliza la carga del usuario a partir de `Authentication`, las comprobaciones de rol (`ADMIN`, `TECNICO` o ambos) y la regla de acceso al usuario propio o a `ADMIN`.
 - `UsuarioService` usa este componente al gestionar detalles de usuario; `IncidenciaService` lo usa para resolver el autor y decidir si devuelve incidencias propias o todas.
 - La regla de listado sigue el diseño del README: `ROLE_USER` ve las propias y `ROLE_TECNICO`/`ROLE_ADMIN` ven todas.
+- También centraliza `comprobarUsuarioAutenticado`, `comprobarAdministrador` y `comprobarTecnicoOAdmin`, para aplicar la misma defensa de autenticación y roles desde `UsuarioService` e `IncidenciaService`, además del `@PreAuthorize` del controlador. Las validaciones específicas de requests e IDs permanecen en cada servicio de dominio.
