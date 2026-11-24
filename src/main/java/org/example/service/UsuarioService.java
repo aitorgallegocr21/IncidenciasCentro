@@ -8,6 +8,7 @@ import org.example.dto.UsuarioResponse;
 import org.example.entity.DetalleUsuario;
 import org.example.entity.Usuario;
 import org.example.exception.ResourceNotFoundException;
+import org.example.mapper.UsuarioMapper;
 import org.example.repository.DetalleUsuarioRepository;
 import org.example.repository.UsuarioRepository;
 import org.springframework.security.core.Authentication;
@@ -23,6 +24,7 @@ public class UsuarioService {
     private final UsuarioRepository usuarioRepository;
     private final DetalleUsuarioRepository detalleUsuarioRepository;
     private final UsuarioAutenticadoService usuarioAutenticadoService;
+    private final UsuarioMapper usuarioMapper;
 
     @Transactional
     public DetalleUsuarioResponse createDetalleUsuario(
@@ -80,7 +82,7 @@ public class UsuarioService {
             return List.of();
         }
         return usuarioRepository.findByNombreContainingIgnoreCase(nombre).stream()
-                .map(this::toUsuarioResponse)
+                .map(usuarioMapper::toResponse)
                 .toList();
     }
 
@@ -88,7 +90,7 @@ public class UsuarioService {
     public List<UsuarioResponse> findAll(Authentication authentication) {
         usuarioAutenticadoService.comprobarAdministrador(authentication);
         return usuarioRepository.findAll().stream()
-                .map(this::toUsuarioResponse)
+                .map(usuarioMapper::toResponse)
                 .toList();
     }
 
@@ -104,7 +106,7 @@ public class UsuarioService {
         Usuario usuario = usuarioRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("No se encontró el usuario con id " + id));
         usuario.setRol(request.getRol());
-        return toUsuarioResponse(usuarioRepository.save(usuario));
+        return usuarioMapper.toResponse(usuarioRepository.save(usuario));
     }
 
     @Transactional(readOnly = true)
@@ -120,20 +122,6 @@ public class UsuarioService {
     // =================================================================================================================
     // MÉTODOS AUXILIARES PRIVADOS
     // =================================================================================================================
-
-    private UsuarioResponse toUsuarioResponse(Usuario usuario) {
-        return UsuarioResponse.builder()
-                .id(usuario.getId())
-                .email(usuario.getEmail())
-                .dni(usuario.getDni())
-                .nombre(usuario.getNombre())
-                .apellidos(usuario.getApellidos())
-                .rol(usuario.getRol())
-                .activo(usuario.isActivo())
-                .fechaNacimiento(usuario.getFechaNacimiento())
-                .fechaRegistro(usuario.getFechaRegistro())
-                .build();
-    }
 
     private DetalleUsuarioResponse toDetalleResponse(DetalleUsuario detalle) {
         return DetalleUsuarioResponse.builder()

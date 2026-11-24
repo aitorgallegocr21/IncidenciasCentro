@@ -156,6 +156,40 @@ Este archivo documenta cronológicamente las peticiones reales realizadas a la I
 - **Archivos creados/modificados**:
   - Modificados `src/main/java/org/example/service/UsuarioService.java`, `src/main/java/org/example/service/IncidenciaService.java`, `src/main/java/org/example/service/UsuarioAutenticadoService.java`, `src/main/java/org/example/controller/UsuarioController.java`, `src/main/java/org/example/controller/IncidenciaController.java`, `src/main/java/org/example/exception/GlobalExceptionHandler.java` y `CONTEXT.md`.
 
+## Ruta de aprendizaje — Seguridad, registro y login
+
+> Esta ruta es una fase distinta del trabajo anterior: el objetivo principal es aprender desde cero cómo funciona seguridad y poder explicar el código, no delegar una implementación que el alumno ya sabe hacer.
+
+### Paso 1 — Preparar BCrypt
+
+- **Fecha**: 2026-11-24
+- **Prompt inicial que enmarca la ruta**:
+  > Ya tengo estructurado todo sobre los endpoints y demás. Ahora pasamos al tema de seguridad y registro y login. En esta parte estoy totalmente perdido. Me tienes que guiar y explicar todo para que yo lo entienda.
+- **Continuación literal**:
+  > Vale. Entiendo. Continuemos. [@Usuario.java](file:///media/usumaniana/CORSAIR%201TB/Formación/Grado%20Superior%20Desarrollo%20de%20Aplicaciones%20Multiplataforma/2º%20Año/PDAU/UT3/API%20incidencias%20centro%20JWT/IncidenciasCentro/src/main/java/org/example/entity/Usuario.java)
+- **Por qué**:
+  - Aprender cómo se almacenan contraseñas de forma segura y cómo Spring proporciona BCrypt al servicio de registro, avanzando en pasos pequeños y explicados.
+- **Qué se ha hecho**:
+  - Se creó `PasswordEncoderConfig` con un bean `PasswordEncoder` basado en `BCryptPasswordEncoder`. Todavía no hay endpoint de registro; el bean queda preparado para inyectarlo en el siguiente paso.
+- **Archivos creados/modificados**:
+  - Creado `src/main/java/org/example/config/PasswordEncoderConfig.java`
+  - Actualizados `CONTEXT.md` y `PROMPTS.md`
+
+### Paso 2 — Usar BCrypt en el servicio de registro
+
+- **Fecha**: 2026-11-24
+- **Continuación literal**:
+  > Vale. Continúamos. En la petición añade también parte del prompt inicial, para que se entienda que quería la explicación y una guía desde 0. Puedes hacerlo con un formato diferente las nuevas peticiones, indicanod de qué se tratan y diferenciándolas de las demás para que se entienda que es una parte diferente del proyecto y que esta vez se piden para aprender, no para ahorrar tiempo con código que yo mismo sé implementar.[@PasswordEncoderConfig.java](file:///media/usumaniana/CORSAIR%201TB/Formación/Grado%20Superior%20Desarrollo%20de%20Aplicaciones%20Multiplataforma/2º%20Año/PDAU/UT3/API%20incidencias%20centro%20JWT/IncidenciasCentro/src/main/java/org/example/config/PasswordEncoderConfig.java)
+- **Por qué**:
+  - Continuar la ruta didáctica llevando BCrypt al servicio y dejar claro en el historial que el código se incorpora para estudiar el flujo de registro.
+- **Qué se ha hecho**:
+  - Se creó `AuthService.registrar`: detecta email o DNI duplicados, codifica la contraseña con el bean BCrypt, asigna `ROLE_USER` en el servidor y devuelve `UsuarioResponse` sin incluir la contraseña.
+  - Se añadió una excepción de conflicto y su respuesta HTTP `409`.
+- **Archivos creados/modificados**:
+  - Creados `src/main/java/org/example/service/AuthService.java` y `src/main/java/org/example/exception/DuplicateResourceException.java`
+  - Modificado `src/main/java/org/example/exception/GlobalExceptionHandler.java`
+  - Actualizados `CONTEXT.md` y `PROMPTS.md`
+
 <!-- Plantilla para próximas peticiones:
 
 ## Petición #N — Título breve

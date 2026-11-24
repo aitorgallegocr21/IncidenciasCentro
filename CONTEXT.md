@@ -110,3 +110,11 @@ Patrones reales utilizados por el profesor en el proyecto de referencia (`PDAU/R
 - `UsuarioService` usa este componente al gestionar detalles de usuario; `IncidenciaService` lo usa para resolver el autor y decidir si devuelve incidencias propias o todas.
 - La regla de listado sigue el diseño del README: `ROLE_USER` ve las propias y `ROLE_TECNICO`/`ROLE_ADMIN` ven todas.
 - También centraliza `comprobarUsuarioAutenticado`, `comprobarAdministrador` y `comprobarTecnicoOAdmin`, para aplicar la misma defensa de autenticación y roles desde `UsuarioService` e `IncidenciaService`, además del `@PreAuthorize` del controlador. Las validaciones específicas de requests e IDs permanecen en cada servicio de dominio.
+
+## 10. Registro y BCrypt (en progreso)
+
+- Se añadió `config/PasswordEncoderConfig`, que publica un `PasswordEncoder` basado en `BCryptPasswordEncoder` como bean de Spring.
+- `service/AuthService.registrar` inyecta ese bean, rechaza email o DNI duplicados, guarda `passwordEncoder.encode(request.getPassword())`, asigna siempre `ROLE_USER` y devuelve `UsuarioResponse` sin la contraseña.
+- `DuplicateResourceException` se convierte en HTTP `409 Conflict` por `GlobalExceptionHandler`.
+- El mapeo de entidades a DTOs de respuesta se centraliza en `mapper/UsuarioMapper` y `mapper/IncidenciaMapper`; `AuthService`, `UsuarioService` e `IncidenciaService` los reutilizan para evitar duplicar conversiones.
+- Aún no existe `POST /auth/register` ni configuración de seguridad que lo exponga; el siguiente paso didáctico es explicar y añadir la capa HTTP, junto con la configuración que permita el registro público.

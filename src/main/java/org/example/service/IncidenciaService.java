@@ -7,6 +7,7 @@ import org.example.dto.IncidenciaResponse;
 import org.example.entity.Incidencia;
 import org.example.entity.Usuario;
 import org.example.exception.ResourceNotFoundException;
+import org.example.mapper.IncidenciaMapper;
 import org.example.repository.IncidenciaRepository;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
@@ -21,6 +22,7 @@ public class IncidenciaService {
 
     private final IncidenciaRepository incidenciaRepository;
     private final UsuarioAutenticadoService usuarioAutenticadoService;
+    private final IncidenciaMapper incidenciaMapper;
 
     @Transactional
     public IncidenciaResponse createIncidencia(IncidenciaRequest request, Authentication authentication) {
@@ -37,7 +39,7 @@ public class IncidenciaService {
                 .build();
 
         // Se devuelve el DTO de Incidencia
-        return toIncidenciaResponse(incidenciaRepository.save(incidencia));
+        return incidenciaMapper.toResponse(incidenciaRepository.save(incidencia));
     }
 
     @Transactional(readOnly = true)
@@ -54,7 +56,7 @@ public class IncidenciaService {
 
         // Por cada incidencia se crea el DTO y se devuelve la lista
         return incidencias.stream()
-                .map(this::toIncidenciaResponse)
+                .map(incidenciaMapper::toResponse)
                 .toList();
     }
 
@@ -80,7 +82,7 @@ public class IncidenciaService {
             }
         }
 
-        return toIncidenciaResponse(incidencia);
+        return incidenciaMapper.toResponse(incidencia);
     }
 
     @Transactional
@@ -101,7 +103,7 @@ public class IncidenciaService {
 
         // Existe la incidencia y se ejecuta la operación
         incidencia.setEstado(request.getEstado());
-        return toIncidenciaResponse(incidenciaRepository.save(incidencia));
+        return incidenciaMapper.toResponse(incidenciaRepository.save(incidencia));
     }
 
     @Transactional
@@ -146,21 +148,6 @@ public class IncidenciaService {
         if (id == null || id <= 0) {
             throw new IllegalArgumentException("El id de la incidencia debe ser un número positivo");
         }
-    }
-
-    private IncidenciaResponse toIncidenciaResponse(Incidencia incidencia) {
-        Usuario autor = incidencia.getAutor();
-        return IncidenciaResponse.builder()
-                .id(incidencia.getId())
-                .titulo(incidencia.getTitulo())
-                .descripcion(incidencia.getDescripcion())
-                .fechaCreacion(incidencia.getFechaCreacion())
-                .fechaResolucion(incidencia.getFechaResolucion())
-                .estado(incidencia.getEstado())
-                .autorId(autor.getId())
-                .autorNombre(autor.getNombre())
-                .autorEmail(autor.getEmail())
-                .build();
     }
 
 }
