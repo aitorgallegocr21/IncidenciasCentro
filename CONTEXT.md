@@ -118,4 +118,9 @@ Patrones reales utilizados por el profesor en el proyecto de referencia (`PDAU/R
 - `DuplicateResourceException` se convierte en HTTP `409 Conflict` por `GlobalExceptionHandler`.
 - El mapeo de entidades a DTOs de respuesta se centraliza en `mapper/UsuarioMapper` y `mapper/IncidenciaMapper`; `AuthService`, `UsuarioService` e `IncidenciaService` los reutilizan para evitar duplicar conversiones.
 - `POST /auth/register` está expuesto por `AuthController` y es público.
-- `config/SecurityConfig` hace que la API sea stateless, valida JWT firmados con la clave de `jwt.secret` y exige el emisor configurado en `jwt.issuer`; también convierte el claim `roles` en autoridades de Spring. El login aún no genera tokens, así que la emisión del JWT es el siguiente paso didáctico.
+- `config/SecurityConfig` hace que la API sea stateless, valida JWT firmados con la clave Base64 de `jwt.secret` y exige el emisor configurado en `jwt.issuer`; también convierte el claim `roles` en autoridades de Spring.
+- `service/CustomUserDetailsService` implementa `UserDetailsService` y busca `Usuario` por email para el flujo de autenticación con contraseña.
+- `SecurityConfig` publica un `AuthenticationManager` basado en `DaoAuthenticationProvider`, que combina `CustomUserDetailsService` y `PasswordEncoder` para verificar email y contraseña.
+- `AuthService.login` delega la validación de credenciales al `AuthenticationManager` y devuelve un JWT generado por `JwtService`. El token incluye `id`, `roles`, `iss`, `sub`, `iat`, `exp` y `nombre`.
+- `JwtService` y `SecurityConfig` interpretan `jwt.secret` como una clave Base64 común; se generó una nueva clave de desarrollo aleatoria de 256 bits. Cambiar la clave invalida los tokens anteriores.
+- `config/CorsConfig` registra CORS para las rutas de la API y `SecurityConfig` habilita su integración antes de la autenticación; sigue el alcance de desarrollo indicado por `AGENTS.md`.

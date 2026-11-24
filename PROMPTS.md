@@ -205,6 +205,78 @@ Este archivo documenta cronológicamente las peticiones reales realizadas a la I
   - Creados `src/main/java/org/example/controller/AuthController.java` y `src/main/java/org/example/config/SecurityConfig.java`
   - Actualizados `CONTEXT.md` y `PROMPTS.md`
 
+### Paso 4 — Enseñar a Spring dónde cargar las cuentas
+
+- **Fecha**: 2026-11-24
+- **Continuación literal**:
+  > Ya está. Continuamos con eso.[@AuthService.java](file:///media/usumaniana/CORSAIR%201TB/Formación/Grado%20Superior%20Desarrollo%20de%20Aplicaciones%20Multiplataforma/2º%20Año/PDAU/UT3/API%20incidencias%20centro%20JWT/IncidenciasCentro/src/main/java/org/example/service/AuthService.java)
+- **Propósito didáctico**:
+  - Aprender cómo Spring Security carga un usuario por email para autenticarlo, como parte de la ruta de seguridad, registro y login solicitada desde cero.
+- **Qué se ha hecho**:
+  - Se creó `CustomUserDetailsService`, que implementa `UserDetailsService`, busca el email con `UsuarioRepository` y devuelve `Usuario`, que ya implementa `UserDetails`.
+  - El siguiente paso será conectar este servicio y el `PasswordEncoder` mediante `DaoAuthenticationProvider` y exponer el `AuthenticationManager` para que `AuthService.login` delegue allí la comprobación de credenciales.
+- **Archivos creados/modificados**:
+  - Creado `src/main/java/org/example/service/CustomUserDetailsService.java`
+  - Actualizados `CONTEXT.md` y `PROMPTS.md`
+
+### Paso 5 — Conectar el cargador de usuarios con BCrypt
+
+- **Fecha**: 2026-11-24
+- **Continuación literal**:
+  > Es complicao esto eh, entonces, ahora qué sigue? [@CustomUserDetailsService.java](file:///media/usumaniana/CORSAIR%201TB/Formación/Grado%20Superior%20Desarrollo%20de%20Aplicaciones%20Multiplataforma/2º%20Año/PDAU/UT3/API%20incidencias%20centro%20JWT/IncidenciasCentro/src/main/java/org/example/service/CustomUserDetailsService.java)
+- **Propósito didáctico**:
+  - Reducir la complejidad del login a un paso: conectar el servicio que carga cuentas con BCrypt mediante los componentes estándar de Spring Security.
+- **Qué se ha hecho**:
+  - `SecurityConfig` ahora publica un `AuthenticationManager` que usa `DaoAuthenticationProvider`, `CustomUserDetailsService` y `PasswordEncoder`. `AuthService.login` aún no lo invoca; ese será el siguiente paso.
+- **Archivos creados/modificados**:
+  - Modificado `src/main/java/org/example/config/SecurityConfig.java`
+  - Actualizados `CONTEXT.md` y `PROMPTS.md`
+
+### Paso 6 — Validar credenciales y emitir el JWT
+
+- **Fecha**: 2026-11-24
+- **Continuación literal**:
+  > Vale. Continuamos con eso mismo.[@SecurityConfig.java](file:///media/usumaniana/CORSAIR%201TB/Formación/Grado%20Superior%20Desarrollo%20de%20Aplicaciones%20Multiplataforma/2º%20Año/PDAU/UT3/API%20incidencias%20centro%20JWT/IncidenciasCentro/src/main/java/org/example/config/SecurityConfig.java)
+- **Propósito didáctico**:
+  - Completar el flujo de login de la ruta de aprendizaje: validar credenciales mediante Spring Security y solo después firmar el JWT de respuesta.
+- **Qué se ha hecho**:
+  - `AuthService.login` entrega email y contraseña al `AuthenticationManager`; si autentica, pide el token a `JwtService` y devuelve `LoginResponse`.
+  - Se creó `JwtService`, que firma con JJWT HS256 e incluye identificador, roles, emisor, asunto, fechas y nombre. Se filtran las autoridades que no son roles.
+  - `GlobalExceptionHandler` transforma errores de autenticación en `401` genérico.
+  - `jwt.secret` ahora es una clave aleatoria Base64 de 256 bits compartida por el emisor y el decodificador. Se reemplazó el valor anterior de desarrollo; cualquier token firmado con la clave anterior deja de ser válido.
+- **Archivos creados/modificados**:
+  - Creado `src/main/java/org/example/service/JwtService.java`
+  - Modificados `src/main/java/org/example/service/AuthService.java`, `src/main/java/org/example/config/SecurityConfig.java`, `src/main/java/org/example/exception/GlobalExceptionHandler.java` y `src/main/resources/application.properties`
+  - Actualizados `CONTEXT.md` y `PROMPTS.md`
+
+### Paso 7 — Añadir comentarios para estudiar el flujo de login y JWT
+
+- **Fecha**: 2026-11-24
+- **Continuación literal**:
+  > Puedes poner comentarios en algunas partes de las nuevas clases para explicar brevemetne qué hacen algunas líneas y métodos y tal, como ya hay, pero donde creas que más falta hacen? [@JwtService.java](file:///media/usumaniana/CORSAIR%201TB/Formación/Grado%20Superior%20Desarrollo%20de%20Aplicaciones%20Multiplataforma/2º%20Año/PDAU/UT3/API%20incidencias%20centro%20JWT/IncidenciasCentro/src/main/java/org/example/service/JwtService.java)
+- **Propósito didáctico**:
+  - Aclarar las partes menos evidentes del código incorporado para poder explicar el flujo de autenticación y emisión/validación JWT.
+- **Qué se ha hecho**:
+  - Se añadieron comentarios breves sobre la clave Base64, el principal autenticado, los claims y la firma del token, la autenticación delegada y la extracción de roles.
+- **Archivos creados/modificados**:
+  - Comentarios añadidos a `src/main/java/org/example/service/JwtService.java`, `src/main/java/org/example/service/AuthService.java` y `src/main/java/org/example/config/SecurityConfig.java`
+  - Actualizado `PROMPTS.md`
+
+### Paso 8 — Configurar CORS para el frontend
+
+- **Fecha**: 2026-11-24
+- **Continuación literal**:
+  > Solo me interesaría configurar el CORS. Lo demás da un poco igual para lo que es no? Al menos en el enunciado no lo pide como tal.[@README.md](file:///media/usumaniana/CORSAIR%201TB/Formación/Grado%20Superior%20Desarrollo%20de%20Aplicaciones%20Multiplataforma/2º%20Año/PDAU/UT3/API%20incidencias%20centro%20JWT/IncidenciasCentro/README.md)
+- **Propósito didáctico**:
+  - Completar CORS, incluido en el paso de seguridad del README y en las convenciones del proyecto, para permitir peticiones del frontend en navegador.
+- **Qué se ha hecho**:
+  - Se creó `CorsConfig` con `WebMvcConfigurer`, orígenes permitidos por el patrón de desarrollo del proyecto, métodos HTTP de la API, cabeceras `Authorization`, `Content-Type` y `Accept`, y caché de preflight.
+  - Se habilitó `.cors(Customizer.withDefaults())` en `SecurityConfig` para que Spring Security aplique esa configuración antes de exigir autenticación.
+- **Archivos creados/modificados**:
+  - Creado `src/main/java/org/example/config/CorsConfig.java`
+  - Modificados `src/main/java/org/example/config/SecurityConfig.java` y `CONTEXT.md`
+  - Actualizado `PROMPTS.md`
+
 <!-- Plantilla para próximas peticiones:
 
 ## Petición #N — Título breve
