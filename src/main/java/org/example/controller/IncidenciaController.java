@@ -61,4 +61,14 @@ public class IncidenciaController {
         );
     }
 
+    @PreAuthorize("hasRole('ADMIN')")
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteById(
+            Authentication authentication,
+            @PathVariable Long id
+    ) {
+        incidenciaService.deleteById(id, authentication);
+        return ResponseEntity.noContent().build();
+    }
+
 }

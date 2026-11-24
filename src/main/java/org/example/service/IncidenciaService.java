@@ -104,6 +104,22 @@ public class IncidenciaService {
         return toIncidenciaResponse(incidenciaRepository.save(incidencia));
     }
 
+    @Transactional
+    public void deleteById(Long id, Authentication authentication) {
+        // Se valida que el usuario tenga una sesión activa y que el ID sea positivo
+        validarId(id);
+        usuarioAutenticadoService.comprobarUsuarioAutenticado(authentication);
+        usuarioAutenticadoService.comprobarAdministrador(authentication);
+
+        // Se guarda la incidencia si existe y luego se elimina
+        Incidencia incidencia = incidenciaRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "No se encontró la incidencia con id " + id
+                ));
+
+        incidenciaRepository.delete(incidencia);
+    }
+
 
 
     // =================================================================================================================
