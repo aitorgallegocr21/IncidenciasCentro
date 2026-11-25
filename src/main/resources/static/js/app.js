@@ -200,6 +200,22 @@ function showInlineError(boxSelector, message) {
 // Navegación y estado de API
 // =========================================================================
 
+function autoResizeTextarea(el) {
+    if (!el) return;
+    el.style.height = 'auto';
+    if (el.scrollHeight > 0) {
+        el.style.height = `${el.scrollHeight}px`;
+    }
+}
+
+function setSidebarOpen(isOpen) {
+    $('#sidebar').classList.toggle('open', isOpen);
+    const backdrop = $('#sidebar-backdrop');
+    if (backdrop) {
+        backdrop.classList.toggle('hidden', !isOpen);
+    }
+}
+
 function switchView(viewName) {
     $$('.nav-btn').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.view === viewName);
@@ -212,12 +228,15 @@ function switchView(viewName) {
     const meta = VIEW_META[viewName] || { title: viewName, crumb: viewName.toUpperCase() };
     $('#view-title').textContent = meta.title;
     $('#view-crumb').textContent = meta.crumb;
-    $('#sidebar').classList.remove('open');
+    setSidebarOpen(false);
 
     if (viewName === 'profile') {
         renderProfileView();
     } else if (viewName === 'history') {
         renderHistoryList();
+    } else if (viewName === 'postman') {
+        autoResizeTextarea($('#pm-headers'));
+        autoResizeTextarea($('#pm-body'));
     }
 }
 
@@ -371,6 +390,7 @@ function openJwtInspector() {
     } : { error: 'No se pudo decodificar el payload' };
     $('#jwt-decoded-payload').textContent = JSON.stringify(formatted, null, 2);
     $('#modal-jwt').showModal();
+    autoResizeTextarea($('#jwt-raw-token'));
 }
 
 // =========================================================================
@@ -618,10 +638,12 @@ async function loadUserDetail(userId) {
         $('#det-telefono').value = d.telefono || '';
         $('#det-cp').value = d.codigoPostal || '';
         $('#det-comentarios').value = d.comentarios || '';
+        autoResizeTextarea($('#det-comentarios'));
         showFeedback(`Detalle del usuario #${targetId} cargado (HTTP ${res.status}).`, 'success');
     } catch (err) {
         if (err.status === 404) {
             $('#form-user-detail').reset();
+            autoResizeTextarea($('#det-comentarios'));
         }
         showFeedback(err.message, 'error');
     }
@@ -728,9 +750,11 @@ async function loadUsers() {
                                         <option value="ROLE_ADMIN" ${u.rol === 'ROLE_ADMIN' ? 'selected' : ''}>ROLE_ADMIN</option>
                                     </select>
                                 </td>
-                                <td class="inline-actions">
-                                    <button class="btn btn-primary btn-xs btn-save-role" data-user-id="${u.id}">Guardar rol</button>
-                                    <button class="btn btn-outline btn-xs btn-view-user-detail" data-user-id="${u.id}">Detalle</button>
+                                <td>
+                                    <div class="table-actions">
+                                        <button class="btn btn-primary btn-xs btn-save-role" data-user-id="${u.id}">Guardar rol</button>
+                                        <button class="btn btn-outline btn-xs btn-view-user-detail" data-user-id="${u.id}">Detalle</button>
+                                    </div>
                                 </td>
                             </tr>
                         `).join('')}
@@ -781,6 +805,7 @@ function applyPostmanPreset(preset) {
     $('#pm-custom-token').classList.toggle('hidden', $('#pm-auth-mode').value !== 'custom');
     $('#pm-custom-token').value = preset.customToken || '';
     $('#pm-body').value = preset.body ? JSON.stringify(preset.body, null, 2) : '';
+    autoResizeTextarea($('#pm-body'));
 }
 
 function renderPostmanResponse() {
@@ -941,6 +966,7 @@ function renderHistoryDetail(id) {
         state.lastPostmanEntry = entry;
         renderPostmanResponse();
         switchView('postman');
+        autoResizeTextarea($('#pm-body'));
     };
 
     detailEl.innerHTML = `
@@ -971,7 +997,16 @@ function bindEvents() {
         btn.addEventListener('click', () => switchView(btn.dataset.view));
     });
     $('#mobile-menu-btn').addEventListener('click', () => {
-        $('#sidebar').classList.toggle('open');
+        setSidebarOpen(!$('#sidebar').classList.contains('open'));
+    });
+    $('#sidebar-backdrop')?.addEventListener('click', () => {
+        setSidebarOpen(false);
+    });
+
+    // Auto-ajuste de textareas
+    $$('textarea').forEach(ta => {
+        ta.addEventListener('input', () => autoResizeTextarea(ta));
+        autoResizeTextarea(ta);
     });
 
     // URL Base API
@@ -1018,6 +1053,7 @@ function bindEvents() {
         showInlineError('#incident-error-box', '');
         updateIncidentCharCounters();
         $('#modal-incident').showModal();
+        autoResizeTextarea($('#inc-descripcion'));
     });
     $('#inc-titulo').addEventListener('input', updateIncidentCharCounters);
     $('#inc-descripcion').addEventListener('input', updateIncidentCharCounters);
@@ -1078,6 +1114,7 @@ function bindEvents() {
         if (!raw) return;
         try {
             $('#pm-body').value = JSON.stringify(JSON.parse(raw), null, 2);
+            autoResizeTextarea($('#pm-body'));
         } catch {
             showFeedback('El cuerpo no es un JSON válido para formatear.', 'error');
         }

@@ -31,6 +31,7 @@ public class GlobalExceptionHandler {
                 message
         );
 
+        // HTTP 400 Bad Request
         return ResponseEntity.badRequest().body(error);
     }
 
@@ -43,6 +44,7 @@ public class GlobalExceptionHandler {
                 "Bad Request",
                 ex.getMessage()
         );
+        // HTTP 400 Bad Request
         return ResponseEntity.badRequest().body(error);
     }
 
@@ -56,6 +58,7 @@ public class GlobalExceptionHandler {
                 ex.getMessage()
         );
 
+        // HTTP 404 Not Found
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
     }
 
@@ -68,6 +71,7 @@ public class GlobalExceptionHandler {
                 "Conflict",
                 ex.getMessage()
         );
+        // HTTP 409 Conflict
         return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
     }
 
@@ -80,6 +84,7 @@ public class GlobalExceptionHandler {
                 "Unauthorized",
                 "Credenciales incorrectas"
         );
+        // HTTP 401 Unauthorized
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(error);
     }
 
@@ -93,6 +98,7 @@ public class GlobalExceptionHandler {
                 ex.getMessage()
         );
 
+        // HTTP 403 Forbidden
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error);
     }
 
