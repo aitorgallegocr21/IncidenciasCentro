@@ -55,7 +55,7 @@ public class SecurityConfig {
                     .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(authorize -> authorize
                     .requestMatchers("/auth/register", "/auth/login").permitAll()
-                    .requestMatchers("/", "/index.html", "/css/**", "/js/**", "/favicon.ico").permitAll()
+                    .requestMatchers("/", "/index.html", "/css/**", "/js/**", "/favicon.ico", "/error").permitAll()
                     .anyRequest().authenticated())
             // Spring valida el Bearer token antes de que el controlador reciba la petición.
             .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt

@@ -4,24 +4,24 @@ Resumen técnico vivo del proyecto **IncidenciasCentro** para orientar rápidame
 
 ## 1. Qué es el proyecto
 
-API REST en **Spring Boot** con autenticación **JWT**, preparada para acompañarse de un frontend básico en **HTML + JavaScript**, para registrar y gestionar incidencias de un centro educativo (averías en aulas, problemas con equipos informáticos, etc.). El frontend aún no está implementado.
+API REST en **Spring Boot** con autenticación **JWT** y frontend en **HTML + CSS + JavaScript puro** (servido desde `src/main/resources/static/`), para registrar y gestionar incidencias de un centro educativo (averías en aulas, problemas con equipos informáticos, etc.).
 
 Referencia completa de requisitos: [`enunciado.md`](enunciado.md).
-Guía paso a paso y documentación principal: [`README.md`](README.md).
+Guía de ejecución, pruebas y entrega: [`README.md`](README.md).
 
 ## 2. Estado actual del repositorio
 
-- **Fase actual**: backend implementado; queda pendiente el frontend, las comprobaciones manuales de aceptación, la reflexión teórica y la preparación final de GitHub/vídeo. No se han solicitado pruebas automatizadas.
+- **Fase actual**: backend, frontend (`src/main/resources/static/`) y documentación (`README.md`, `AGENTS.md`, `CONTEXT.md`, `PROMPTS.md`) implementados; listo para verificación en vivo (con MariaDB arrancada) y grabación del vídeo de entrega. No se han solicitado pruebas automatizadas.
 - **Stack configurado actualmente en `pom.xml`**:
   - **Spring Boot `4.2.0`** (Java 25; usa `spring-boot-starter-webmvc`).
   - **Seguridad, JPA y Validación**: `spring-boot-starter-security`, `spring-boot-starter-security-oauth2-resource-server`, `spring-boot-starter-data-jpa`, `spring-boot-starter-validation`.
   - **Productividad y entorno**: `lombok` (con `annotationProcessorPaths` en `maven-compiler-plugin`), `spring-boot-devtools`, `spring-boot-docker-compose`.
   - **Base de datos**: MariaDB (`org.mariadb.jdbc:mariadb-java-client`).
   - **JWT**: `io.jsonwebtoken` (`jjwt-api`, `jjwt-impl`, `jjwt-jackson`) versión `0.13.0` para generar tokens + `oauth2-resource-server` para validarlos.
-- **Código existente**: entidades de usuarios, detalles e incidencias; DTOs; mappers; repositorios; servicios; controladores REST; configuración de seguridad JWT/BCrypt/CORS; manejo global de excepciones.
-- **Configuración**: [`application.properties`](src/main/resources/application.properties) usa MariaDB local, JPA y `jwt.secret`/`jwt.expiration`/`jwt.issuer`. Valores orientados a la práctica local.
-- **Docker**: [`docker/compose.yaml`](docker/compose.yaml) y `.env.example` para MariaDB 11. `.env` y `docker/mariadb-data/` son locales y están excluidos de Git.
-- **Documentación**: `README.md` es la guía de entrega y uso; `enunciado.md` conserva la especificación; `AGENTS.md` define convenciones; `PROMPTS.md` registra el trabajo asistido por IA.
+- **Código existente**: entidades de usuarios, detalles e incidencias; DTOs; mappers; repositorios; servicios; controladores REST; configuración de seguridad JWT/BCrypt/CORS; manejo global de excepciones (incluyendo JSON malformado, enums no admitidos y parámetros con tipo inválido); frontend estático completo en `src/main/resources/static/`.
+- **Configuración**: [`application.properties`](src/main/resources/application.properties) usa MariaDB local (`spring.docker.compose.file=docker/compose.yaml`), JPA y `jwt.secret`/`jwt.expiration`/`jwt.issuer`. Valores orientados a la práctica local.
+- **Docker**: [`docker/compose.yaml`](docker/compose.yaml), `docker/.env.example` y `.env.example` para MariaDB 11. `.env`, `docker/.env` y `docker/mariadb-data/` son locales y están excluidos de Git.
+- **Documentación**: `README.md` recoge la guía de ejecución, uso del frontend, endpoints, prompts reales, decisiones técnicas y la reflexión «Para pensar»; `enunciado.md` conserva la especificación; `AGENTS.md` define convenciones; `PROMPTS.md` registra el trabajo asistido por IA.
 - **Git**: `.gitignore` excluye compilación, archivos de IDE, secretos locales y datos de MariaDB.
 
 ## 3. Referencia del proyecto de ejemplo de clase (`Repo Ejemplo / MatriculasSpring`)

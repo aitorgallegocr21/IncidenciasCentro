@@ -293,6 +293,26 @@ Este archivo documenta cronológicamente las peticiones reales realizadas a la I
   - Creado `.gitignore` y `.env.example`.
   - Modificados `README.md`, `CONTEXT.md` y `PROMPTS.md`.
 
+---
+
+## Petición #8 — Auditoría final, pulido del backend y actualización de documentación
+
+- **Fecha**: 2026-11-28
+- **Prompts literales**:
+  > Buenas. Mira si tengo el proyecto completamente terminado con todos los requisitos que se pedían terminados y completos y sin errores. Voy a intentar hacer el vídeo que se pide cuanto antes. Mira si falta algo por pulir y cómo tiene que ser el vídeo.
+  >
+  > Me parece bien que pulas esos detalles en el backend y actualizar la documentación al estado actual y real, junto con todo lo demás que comentas.
+- **Por qué**:
+  - Verificar que el proyecto cumple todos los requisitos de [`enunciado.md`](enunciado.md) sin errores de compilación ni cabos sueltos antes de grabar el vídeo de entrega, pulir el manejo de errores `400` en JSON/enums/parámetros y actualizar `README.md` y `CONTEXT.md` con el estado real (incluyendo el frontend ya implementado, los prompts reales, las decisiones técnicas y la reflexión «Para pensar»).
+- **Qué se ha hecho**:
+  - Se auditó el backend, el frontend en `src/main/resources/static/`, la compilación con `./mvnw test-compile` y los requisitos del vídeo de entrega.
+  - Se añadieron manejadores para `HttpMessageNotReadableException` y `MethodArgumentTypeMismatchException` en [`GlobalExceptionHandler.java`](src/main/java/org/example/exception/GlobalExceptionHandler.java) devolviendo `400 Bad Request` en formato `ApiError`.
+  - Se permitió `/error` en [`SecurityConfig.java`](src/main/java/org/example/config/SecurityConfig.java) para evitar que errores en rutas públicas se enmascaren como `401`, y se eliminaron imports sin usar en [`AuthController.java`](src/main/java/org/example/controller/AuthController.java) y [`Usuario.java`](src/main/java/org/example/entity/Usuario.java).
+  - Se actualizó [`README.md`](README.md) al estado real (instrucciones de ejecución de backend y frontend, prompts reales, problemas encontrados y decisiones técnicas, y reflexión «Para pensar») y se sincronizó [`CONTEXT.md`](CONTEXT.md).
+- **Archivos creados/modificados**:
+  - Modificados [`src/main/java/org/example/exception/GlobalExceptionHandler.java`](src/main/java/org/example/exception/GlobalExceptionHandler.java), [`src/main/java/org/example/config/SecurityConfig.java`](src/main/java/org/example/config/SecurityConfig.java), [`src/main/java/org/example/controller/AuthController.java`](src/main/java/org/example/controller/AuthController.java) y [`src/main/java/org/example/entity/Usuario.java`](src/main/java/org/example/entity/Usuario.java).
+  - Actualizados [`README.md`](README.md), [`CONTEXT.md`](CONTEXT.md) y [`PROMPTS.md`](PROMPTS.md).
+
 <!-- Plantilla para próximas peticiones:
 
 ## Petición #N — Título breve

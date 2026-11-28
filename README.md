@@ -1,59 +1,60 @@
 # IncidenciasCentro
 
-API REST para registrar y gestionar incidencias de un centro educativo. El backend está desarrollado con Java 25 y Spring Boot 4; usa MariaDB, Spring Data JPA y Spring Security con JWT. El frontend HTML/CSS/JavaScript, las pruebas de aceptación manuales y la reflexión teórica son partes pendientes.
+Aplicación web y API REST para registrar y gestionar incidencias de un centro educativo (averías en aulas, problemas con equipos informáticos, etc.). El backend está desarrollado con **Java 25** y **Spring Boot 4.2.0** utilizando **MariaDB**, **Spring Data JPA** y **Spring Security con JWT**; el frontend está construido en **HTML, CSS y JavaScript puro** y se sirve directamente desde la propia aplicación.
 
-## Estado de la entrega
+## Estado del proyecto
 
 | Parte | Estado |
 | --- | --- |
 | Backend REST, persistencia y validaciones | Implementado |
 | Registro, BCrypt, login y JWT | Implementado |
-| Autorización por rol y propiedad de incidencias | Implementado |
-| Frontend básico | Pendiente |
-| Pruebas manuales del enunciado | Pendientes de ejecutar y documentar |
-| Pruebas automatizadas | No previstas para esta práctica |
-| Reflexión «Para pensar» | Pendiente |
-| Repositorio GitHub y vídeo | Preparar para la entrega final |
+| Autorización por rol y protección anti-IDOR | Implementado |
+| Frontend básico (HTML + CSS + JS) | Implementado en `src/main/resources/static/` |
+| Reflexión «Para pensar» y documentación técnica | Implementado en este `README.md` |
+| Pruebas manuales del enunciado | Listas para verificar en ejecución antes del vídeo |
+| Repositorio GitHub y vídeo | Listo para preparar entrega final |
 
 ## Funcionalidad
 
-- Registro público con rol `ROLE_USER`; las contraseñas se guardan usando BCrypt.
-- Login que devuelve un JWT firmado. Contiene el identificador, los roles, expiración, emisor y el claim no sensible `nombre`.
-- Creación de incidencias con autor tomado de la identidad autenticada, fecha automática y estado inicial `ABIERTA`.
-- `USER` lista y consulta sus incidencias; `TECNICO` y `ADMIN` pueden consultar todas y cambiar estados.
-- Solo `ADMIN` puede borrar incidencias, listar usuarios y cambiar roles.
-- Validación de entrada y respuestas de error para datos inválidos, credenciales, permisos, recursos inexistentes y duplicados.
-- Gestión de detalle de usuario adicional: cada usuario gestiona su propio detalle y el administrador puede acceder a los detalles de otros usuarios.
+- Registro público con rol fijo `ROLE_USER` y contraseñas cifradas con **BCrypt**.
+- Login que devuelve un **JWT** firmado con HS256. Incluye `id`, `roles`, `iss`, `sub` (email), `iat`, `exp` y el claim no sensible `nombre`.
+- Creación de incidencias tomando el autor desde la identidad autenticada (`Authentication`), con fecha de creación automática y estado inicial `ABIERTA` (y `fechaResolucion` automática al pasar a `RESUELTA`).
+- Control de acceso por rol y propiedad:
+  - `ROLE_USER`: crea incidencias y solo lista/consulta las suyas (`403 Forbidden` si solicita por ID una incidencia ajena).
+  - `ROLE_TECNICO`: crea incidencias, consulta todas las del centro y cambia su estado (`ABIERTA`, `EN_PROCESO`, `RESUELTA`).
+  - `ROLE_ADMIN`: todo lo anterior, además de eliminar incidencias, listar/filtrar usuarios y modificar roles.
+- Gestión de detalle de usuario (`/usuarios/{id}/detalle-usuario`): cada usuario gestiona su propio detalle y `ROLE_ADMIN` puede consultar/editar/eliminar cualquiera.
+- Frontend web completo con gestión por roles, inspector del payload del JWT, consulta directa por ID, consola HTTP integrada tipo Postman e historial en crudo de peticiones/respuestas.
 
 ## Tecnologías
 
-- Java 25, Spring Boot 4.2.0 y Maven Wrapper.
-- Spring MVC, Spring Security, OAuth2 Resource Server y Nimbus para validar JWT.
-- JJWT 0.13.0 para firmar tokens con HS256.
-- Spring Data JPA / Hibernate y MariaDB 11.
-- Jakarta Validation y Lombok.
-- Docker Compose opcional para ejecutar MariaDB.
+- **Backend**: Java 25, Spring Boot 4.2.0, Maven Wrapper (`./mvnw`).
+- **Web y Validación**: Spring Web MVC, Jakarta Validation (`@Valid`, `@NotBlank`, `@Pattern`, etc.).
+- **Seguridad**: Spring Security 7, OAuth2 Resource Server (`NimbusJwtDecoder` + `JwtValidators`), JJWT `0.13.0` (firma HS256) y `BCryptPasswordEncoder`.
+- **Persistencia**: Spring Data JPA / Hibernate y MariaDB 11 (`mariadb-java-client`).
+- **Productividad**: Lombok y `spring-boot-docker-compose`.
+- **Frontend**: HTML5, CSS3 y JavaScript Vanilla (`fetch` + `localStorage`).
 
 ## Requisitos previos
 
-- JDK 25.
-- MariaDB local o Docker con Docker Compose.
-- Git para clonar el repositorio.
+- **JDK 25**.
+- **MariaDB** local o **Docker** con Docker Compose.
+- **Git** (opcional para clonar/versionar).
 
-## Configuración y ejecución
+## Configuración y ejecución (Backend y Frontend)
 
-### 1. Base de datos
+### 1. Base de datos (MariaDB)
 
-Se puede usar una instalación local de MariaDB. La configuración por defecto de `src/main/resources/application.properties` conecta a `localhost:3306`, usuario `root`, contraseña `1234` y crea la base `incidencias` si no existe.
-
-También se puede iniciar MariaDB con Docker Compose:
+Puedes usar una instalación local de MariaDB o levantar MariaDB 11 con Docker Compose:
 
 ```bash
-cp .env.example .env
+cp docker/.env.example docker/.env
 docker compose -f docker/compose.yaml up -d
 ```
 
-Edita `.env` para establecer la contraseña de MariaDB. La configuración de Spring debe coincidir con esos datos. El directorio `docker/mariadb-data/` contiene los datos persistentes y no se versiona.
+> Si arrancas el backend directamente con `./mvnw spring-boot:run`, Spring Boot también incluye `spring-boot-docker-compose` apuntando a `docker/compose.yaml` (asegúrate de tener Docker activo y `docker/.env` con la contraseña configurada).
+
+Por defecto, `src/main/resources/application.properties` conecta a `localhost:3306`, base de datos `incidencias` (`createDatabaseIfNotExist=true`), usuario `root` y contraseña `1234`. Hibernate crea y actualiza las tablas automáticamente (`ddl-auto=update`).
 
 ### 2. Backend
 
@@ -66,33 +67,41 @@ Desde la raíz del proyecto:
 En Windows:
 
 ```powershell
- .\mvnw.cmd spring-boot:run
+.\mvnw.cmd spring-boot:run
 ```
 
-La API se inicia por defecto en `http://localhost:8080`. Hibernate crea o actualiza el esquema (`ddl-auto=update`). La aplicación actualmente usa valores locales de desarrollo en `application.properties`; son adecuados para la práctica local y deben cambiarse si se reutiliza el proyecto fuera de ese entorno.
+La API arranca por defecto en `http://localhost:8080`.
 
-## API
+### 3. Frontend
 
-Las rutas protegidas requieren `Authorization: Bearer <JWT>`.
+El frontend está integrado en `src/main/resources/static/` (`index.html`, `css/styles.css`, `js/config.js`, `js/api.js`, `js/app.js`) y `SecurityConfig` permite el acceso público a esos recursos estáticos:
+
+1. Con el backend arrancado, abre en el navegador **`http://localhost:8080/`**.
+2. Si prefieres servir la carpeta `src/main/resources/static/` desde otro puerto (por ejemplo con Live Server o `python3 -m http.server 5500`), el backend ya tiene configurado CORS (`CorsConfig`) y puedes ajustar la **URL Base API** directamente desde la barra lateral izquierda de la interfaz.
+3. Desde la interfaz puedes registrarte, iniciar sesión, inspeccionar los claims del JWT, crear/consultar incidencias, cambiar estados (`TECNICO`/`ADMIN`), administrar usuarios y roles (`ADMIN`) y probar peticiones con la consola integrada.
+
+## API: endpoints principales y permisos
+
+Todas las rutas protegidas requieren la cabecera `Authorization: Bearer <JWT>`.
 
 | Método | Ruta | Acceso | Descripción |
 | --- | --- | --- | --- |
-| `POST` | `/auth/register` | Público | Registrar usuario básico |
-| `POST` | `/auth/login` | Público | Autenticar y obtener token |
-| `POST` | `/incidencias` | Cualquier rol | Crear incidencia |
-| `GET` | `/incidencias` | Cualquier rol | Listar las propias o todas según el rol |
-| `GET` | `/incidencias/{id}` | Cualquier rol | Consultar una incidencia; `USER` solo si es autor |
-| `PATCH` | `/incidencias/{id}/estado` | Técnico o admin | Cambiar estado |
-| `DELETE` | `/incidencias/{id}` | Admin | Eliminar incidencia |
-| `GET` | `/usuarios` | Admin | Listar usuarios (admite filtro opcional `?nombre=`) |
-| `PATCH` | `/usuarios/{id}/rol` | Admin | Asignar uno de los roles admitidos |
-| `POST/GET/DELETE` | `/usuarios/{id}/detalle-usuario` | Propietario o admin | Crear/actualizar, consultar o borrar detalle de usuario |
+| `POST` | `/auth/register` | Público | Registrar usuario (asigna `ROLE_USER` fijo y cifra con BCrypt) |
+| `POST` | `/auth/login` | Público | Validar credenciales y devolver token JWT |
+| `POST` | `/incidencias` | Autenticado (`USER`, `TECNICO`, `ADMIN`) | Crear incidencia (autor tomado del JWT, estado `ABIERTA`) |
+| `GET` | `/incidencias` | Autenticado (`USER`, `TECNICO`, `ADMIN`) | `USER` ve solo las suyas; `TECNICO`/`ADMIN` ven todas |
+| `GET` | `/incidencias/{id}` | Autenticado (`USER`, `TECNICO`, `ADMIN`) | Detalle de incidencia; `USER` solo si es autor (`403` si no) |
+| `PATCH` | `/incidencias/{id}/estado` | `ROLE_TECNICO`, `ROLE_ADMIN` | Cambiar estado (`ABIERTA`, `EN_PROCESO`, `RESUELTA`) |
+| `DELETE` | `/incidencias/{id}` | `ROLE_ADMIN` | Eliminar incidencia (`204 No Content`) |
+| `GET` | `/usuarios` | `ROLE_ADMIN` | Listar usuarios sin contraseña (admite `?nombre=`) |
+| `PATCH` | `/usuarios/{id}/rol` | `ROLE_ADMIN` | Cambiar rol (`ROLE_USER`, `ROLE_TECNICO`, `ROLE_ADMIN`) |
+| `POST` / `GET` / `DELETE` | `/usuarios/{id}/detalle-usuario` | Propietario o `ROLE_ADMIN` | Crear/actualizar, consultar o borrar detalle de usuario |
 
-Los DTO de entrada de incidencia no incluyen autor, estado ni fecha: esos valores se deciden en el backend. Los errores de autenticación y autorización son distintos: `401` indica que no se ha autenticado correctamente; `403`, que la identidad autenticada no tiene permiso para la operación o el recurso.
+> Los errores de autenticación (`401 Unauthorized`: sin token, token inválido/caducado o credenciales erróneas en login) están separados de los de autorización (`403 Forbidden`: autenticado, pero sin el rol requerido o intentando acceder a un recurso de otro usuario).
 
-### Ejemplos con curl
+### Ejemplos rápidos con `curl`
 
-Registro (el DNI debe ser válido y único):
+Registro (`ROLE_USER` fijo):
 
 ```bash
 curl -i -X POST http://localhost:8080/auth/register \
@@ -108,14 +117,14 @@ curl -s -X POST http://localhost:8080/auth/login \
   -d '{"email":"ana@example.com","password":"ClaveSegura123"}'
 ```
 
-Usa el valor `token` de la respuesta en las rutas protegidas:
+Listar incidencias con token:
 
 ```bash
 curl -i http://localhost:8080/incidencias \
   -H 'Authorization: Bearer <JWT>'
 ```
 
-Crear una incidencia:
+Crear incidencia:
 
 ```bash
 curl -i -X POST http://localhost:8080/incidencias \
@@ -126,71 +135,107 @@ curl -i -X POST http://localhost:8080/incidencias \
 
 ## Preparar los perfiles para la demostración
 
-1. Registra cuatro cuentas desde `/auth/register`: dos usuarios básicos, una cuenta que será técnico y una que será administrador.
-2. Asigna el primer administrador directamente en la base de datos de desarrollo, como pide el enunciado. Localiza su ID con `SELECT id, email, rol FROM usuarios;` y actualiza el rol por email:
+1. Registra cuatro cuentas desde `POST /auth/register` (o desde el modal de registro del frontend): dos usuarios básicos, una cuenta que será técnico y una que será administrador.
+2. Asigna el primer `ROLE_ADMIN` directamente en la base de datos de desarrollo:
 
    ```sql
    UPDATE usuarios SET rol = 'ROLE_ADMIN' WHERE email = 'admin@example.com';
    ```
 
-3. Vuelve a iniciar sesión con la cuenta admin para obtener un JWT con el rol actualizado. Desde esa cuenta, llama a `PATCH /usuarios/{id}/rol` con `{"rol":"ROLE_TECNICO"}` para promover la cuenta técnica. El enum rechaza valores que no sean `ROLE_USER`, `ROLE_TECNICO` o `ROLE_ADMIN`.
-4. Inicia sesión de nuevo con la cuenta técnica para obtener su token.
+3. Vuelve a iniciar sesión con la cuenta de administrador para obtener un JWT actualizado con `ROLE_ADMIN`.
+4. Desde esa sesión de administrador (por frontend o con `PATCH /usuarios/{id}/rol`), asigna `ROLE_TECNICO` a la cuenta técnica.
+5. Inicia sesión con la cuenta técnica para que su nuevo JWT incluya `ROLE_TECNICO`.
 
-El registro público siempre asigna `ROLE_USER`, aunque el cliente intente enviar un rol.
+## Lista de comprobación recomendada antes de grabar
 
-## Comprobaciones manuales pendientes
+1. Ruta protegida sin token o con token alterado/caducado → `401 Unauthorized`.
+2. Registro duplicado → `409 Conflict`; login con contraseña incorrecta → `401 Unauthorized`.
+3. Dos usuarios básicos crean incidencias y cada uno solo ve las suyas en `GET /incidencias`.
+4. Un `USER` consulta por ID una incidencia ajena (`GET /incidencias/{id}`) → `403 Forbidden`; una propia → `200 OK`.
+5. `TECNICO` consulta incidencias de ambos usuarios y cambia el estado; un `USER` intentando cambiar el estado → `403 Forbidden`.
+6. Solo `ADMIN` elimina incidencias (`DELETE /incidencias/{id}`), lista usuarios (`GET /usuarios`) y cambia roles (`PATCH /usuarios/{id}/rol`); otro rol recibe `403 Forbidden`.
+7. Enviar un rol no admitido o JSON malformado en `PATCH /usuarios/{id}/rol` → `400 Bad Request`.
+8. Reiniciar el backend manteniendo `jwt.secret` y comprobar que un JWT aún vigente sigue siendo aceptado.
+9. Verificar todos los flujos y mensajes de error desde el frontend en `http://localhost:8080/`.
 
-Antes de grabar el vídeo, recorre y anota el resultado de estos casos con Postman o curl:
-
-1. Ruta protegida sin token → `401`.
-2. Registro duplicado → `409`; login con contraseña incorrecta → `401`.
-3. Cada usuario crea incidencias y solo ve las suyas en el listado.
-4. Un usuario intenta obtener por ID una incidencia ajena → `403`; una propia → `200`.
-5. Técnico consulta incidencias de ambos usuarios y cambia su estado; un usuario básico intenta cambiarlo → `403`.
-6. Solo el admin elimina incidencias, lista usuarios y cambia roles; un usuario sin permisos recibe `403`.
-7. Token malformado o caducado → `401`.
-8. Reinicia la aplicación conservando la misma clave de firma y comprueba que un token aún vigente sigue aceptándose.
-9. Una vez implementado el frontend, verifica los flujos por rol y los mensajes de error.
-
-No hay pruebas automatizadas en el proyecto; estos casos son la comprobación manual recomendada por el enunciado.
-
-## Estructura
+## Estructura del proyecto
 
 ```text
-src/main/java/org/example/
-├── config/       # Seguridad, JWT, BCrypt y CORS
-├── controller/   # Endpoints REST
-├── dto/          # Peticiones y respuestas HTTP
-├── entity/       # Entidades y enums JPA
-├── exception/    # Excepciones y respuestas de error
-├── mapper/       # Conversión entre entidades y DTOs
-├── repository/   # Repositorios Spring Data
-└── service/      # Autenticación y lógica de negocio
+src/main/
+├── java/org/example/
+│   ├── config/       # Seguridad, JWT decoder/converter, BCrypt y CORS
+│   ├── controller/   # Endpoints REST (/auth, /incidencias, /usuarios)
+│   ├── dto/          # Objetos *Request y *Response con validaciones
+│   ├── entity/       # Entidades JPA (Usuario, DetalleUsuario, Incidencia) y enums
+│   ├── exception/    # GlobalExceptionHandler y excepciones de dominio
+│   ├── mapper/       # Conversión entre entidades y DTOs
+│   ├── repository/   # Repositorios Spring Data JPA
+│   └── service/      # Lógica de negocio, AuthService, JwtService y UsuarioAutenticadoService
+└── resources/
+    ├── application.properties
+    └── static/       # Frontend HTML + CSS + JS puro (index.html, css/, js/)
 ```
 
-## Documentación de la práctica
+## Uso de Inteligencia Artificial
 
-- [`enunciado.md`](enunciado.md): enunciado original formateado en Markdown.
-- [`AGENTS.md`](AGENTS.md): instrucciones y restricciones para herramientas de IA.
-- [`CONTEXT.md`](CONTEXT.md): contexto técnico actualizado.
-- [`PROMPTS.md`](PROMPTS.md): registro de prompts relevantes y cambios asistidos por IA.
+- **Herramienta utilizada**: **Antigravity** (agente de desarrollo integrado en el IDE / entorno de trabajo).
+- **Documentación del proceso**: [`AGENTS.md`](AGENTS.md) fija las reglas del stack visto en clase, [`CONTEXT.md`](CONTEXT.md) resume el estado técnico del repositorio y [`PROMPTS.md`](PROMPTS.md) conserva el historial completo de interacciones.
 
-La herramienta de IA usada durante el desarrollo es **Antigravity**, un agente de desarrollo integrado en el entorno de trabajo. El historial de peticiones está en `PROMPTS.md`.
+### Principales prompts reales utilizados
 
-### Principales peticiones realizadas a la IA
+Los prompts reales más relevantes empleados durante el desarrollo (reproducidos literalmente desde [`PROMPTS.md`](PROMPTS.md)) son:
 
-- **Analizar el enunciado y preparar la documentación inicial**: convertir la especificación en una hoja de ruta, crear el contexto e instrucciones para el agente y mantener un registro de las peticiones. Resultado: `README.md`, `enunciado.md`, `AGENTS.md`, `CONTEXT.md` y `PROMPTS.md`.
-- **Configurar el proyecto y las dependencias**: preparar Maven para Java 25 y las tecnologías acordadas para persistencia, seguridad, JWT y validación. Resultado: `pom.xml` y configuración de la aplicación.
-- **Implementar la API por capas**: desarrollar entidades, DTOs, repositorios, servicios y controladores, cuidando validaciones, permisos y la autoría de incidencias. Resultado: paquetes `entity`, `dto`, `repository`, `service`, `controller`, `mapper` y `exception`.
-- **Completar autenticación y seguridad**: implementar registro con BCrypt, login y emisión/validación de JWT; configurar CORS para el futuro frontend. Resultado: servicios de autenticación/JWT y configuración en `config`.
-- **Preparar el repositorio para la entrega**: actualizar la guía, resumir el estado real y excluir archivos locales y artefactos. Resultado: `README.md`, `.gitignore`, `.env.example` y actualización de contexto e historial.
+1. **Análisis del enunciado y planificación inicial**:
+   > Esto es una práctica que tengo que realizar. En un directorio más arriba de este proyecto, tengo un .txt con el enunciado completo sobre lo que hay que hacer exactamente con detalle. Quiero que lo analices y crees un README con lo que va a ser la app. un enunciado.md que contendrá exactamente el mismo enunciado pero formateado en .md, un AGENTS.md con instrucciones para los agentes, un CONTEXT.md con el contexto del proyecto también para los agentes y un archivo también en Markdown con las peticiones que le vaya haciendo a la IA bien documentadas con lo que he pedido, el porqué, lo que se ha hecho y modificado.
+2. **Configuración de dependencias para Java 25**:
+   > Necesito que me añadas las dependencias al pom que utilizaré en las últimas versiones estables compatibles con java 25.
+3. **Validaciones con expresiones regulares en entidades**:
+   > Crea los Pattern en cada campo necesario en las clases de Usuario y Detalle, como email, dni, teléfono, ...
+4. **Diseño incremental de `Incidencia` y DTOs**:
+   > Puedes crearme los atributos de Incidencia con sus anotaciones y validaciones y la clase entera menos la relación con Usuario que eso lo intento hacer yo? Yo también intentaré diseñar IncidenciaController y demás. El Repository ya lo tengo creado. Si ves algún error o recomendación de mejora, coméntamela. Puedes crearme también los DTOs necesarios para Incidencia?
+5. **Refactorización de autorización por propietario y centralización de seguridad**:
+   > ¿Cómo valoras el método y el endpoint para cambiar el rol? ¿Cumplen los requisitos de seguridad y funcionamiento? Aplica en `UsuarioService` los principios de seguridad y validación de `IncidenciaService`, adaptados a las operaciones de usuario. Después, reduce la duplicación trasladando las comprobaciones de seguridad compartidas a `UsuarioAutenticadoService` o a una alternativa común que resulte profesional, ordenada y segura.
+6. **Ruta de aprendizaje guiada sobre BCrypt, Spring Security y JWT**:
+   > Ya tengo estructurado todo sobre los endpoints y demás. Ahora pasamos al tema de seguridad y registro y login. En esta parte estoy totalmente perdido. Me tienes que guiar y explicar todo para que yo lo entienda.
+7. **Revisión final y pulido de backend y documentación**:
+   > Buenas. Mira si tengo el proyecto completamente terminado con todos los requisitos que se pedían terminados y completos y sin errores. Voy a intentar hacer el vídeo que se pide cuanto antes. Mira si falta algo por pulir y cómo tiene que ser el vídeo.
+   >
+   > Me parece bien que pulas esos detalles en el backend y actualizar la documentación al estado actual y real, junto con todo lo demás que comentas.
 
-El registro `PROMPTS.md` conserva las peticiones relevantes, el motivo de cada cambio y los archivos afectados. El código debe revisarse y comprenderse antes de presentarlo, tal como exige el enunciado.
+## Problemas encontrados y decisiones técnicas
+
+1. **Clave JWT persistente frente a clave generada en memoria**:
+   - *Problema*: generar una `SecretKey` aleatoria al arrancar la aplicación invalida todos los tokens emitidos cada vez que se reinicia el servidor.
+   - *Decisión*: configurar `jwt.secret` (en Base64 para HS256), `jwt.expiration` y `jwt.issuer` en `application.properties`, compartidos entre `JwtService` (emisor con JJWT `0.13.0`) y `SecurityConfig` (validador con `NimbusJwtDecoder`). Así los tokens vigentes siguen funcionando tras reiniciar la aplicación.
+2. **Autoridades técnicas en Spring Security 7 / Spring Boot 4 (`FACTOR_PASSWORD`)**:
+   - *Problema*: tras autenticar con `AuthenticationManager`, Spring Security puede incluir autoridades adicionales como `FACTOR_PASSWORD` además de los roles `ROLE_*`.
+   - *Decisión*: en `JwtService.generarToken`, filtrar `authentication.getAuthorities()` con `.filter(a -> a.startsWith("ROLE_"))` antes de guardar el claim `roles`, y configurar `JwtGrantedAuthoritiesConverter` en `SecurityConfig` con `setAuthoritiesClaimName("roles")` y `setAuthorityPrefix("")` para que `@PreAuthorize` evalúe exactamente `ROLE_USER`, `ROLE_TECNICO` y `ROLE_ADMIN`.
+3. **Control anti-IDOR y defensa en profundidad en servicios**:
+   - *Problema*: ocultar botones en el frontend o filtrar solo `GET /incidencias` no impide que un usuario consulte `GET /incidencias/{id}` o acceda al detalle de otro usuario manipulando el ID de la URL; además, proteger solo en el controlador deja desprotegido el servicio ante llamadas internas.
+   - *Decisión*: centralizar en `UsuarioAutenticadoService` la resolución del usuario autenticado desde `Authentication` y las comprobaciones de rol/propiedad, aplicándolas dentro de `IncidenciaService` y `UsuarioService` además de `@PreAuthorize` en los controladores. Para un `USER` que solicita un recurso ajeno, se lanza `AccessDeniedException` (`403 Forbidden`).
+4. **Separación de DTOs de entrada/salida y entidades JPA**:
+   - *Problema*: exponer entidades directamente podría filtrar el hash `password`, causar recursión JSON en relaciones bidireccionales o aceptar campos sensibles como `rol` o `autor` enviados por el cliente.
+   - *Decisión*: usar DTOs dedicados (`UsuarioRequest`, `UsuarioResponse`, `IncidenciaRequest`, `IncidenciaResponse`, etc.) y mappers (`UsuarioMapper`, `IncidenciaMapper`). El registro fija siempre `Rol.ROLE_USER` y la creación de incidencias toma el autor del usuario autenticado.
+5. **Gestión homogénea de errores HTTP (`400`, `401`, `403`, `404`, `409`)**:
+   - *Problema*: los errores de deserialización JSON o enums inválidos (por ejemplo, enviar un rol inexistente a `PATCH /usuarios/{id}/rol`) y las rutas públicas con errores podrían desviarse a `/error` sin el formato uniforme `ApiError`.
+   - *Decisión*: ampliar `GlobalExceptionHandler` con `HttpMessageNotReadableException` y `MethodArgumentTypeMismatchException` devolviendo `400 Bad Request` con `ApiError`, y permitir `/error` en `SecurityConfig` para evitar que un fallo de validación en ruta pública se enmascare como `401`.
+6. **Frontend integrado en `static/` con CORS habilitado**:
+   - *Decisión*: alojar el frontend HTML/CSS/JS en `src/main/resources/static/` para poder ejecutar toda la práctica con un único arranque (`./mvnw spring-boot:run`), manteniendo además `CorsConfig` para poder abrirlo también desde otro puerto local si se desea.
 
 ## Reflexión «Para pensar»
 
-Pendiente de redactar. Debe explicar qué ocurre con los permisos incluidos en un JWT ya emitido cuando se cambia el rol en la base de datos, y comparar alternativas para aplicar el cambio sin esperar a que el token caduque o el usuario vuelva a iniciar sesión. Incluye ventajas, inconvenientes y una solución elegida.
+### ¿Qué ocurre si se cambia el rol de un usuario mientras conserva un JWT válido?
 
-## Entrega final
+El usuario **seguirá teniendo los permisos del rol anterior** hasta que su JWT caduque o vuelva a iniciar sesión. Esto ocurre porque el JWT es un token **stateless** (autónomo y firmado): `SecurityConfig` valida la firma y la fecha de expiración con `NimbusJwtDecoder` y extrae los roles directamente del claim `roles` del propio token (`JwtAuthenticationConverter`), sin consultar la base de datos en cada petición HTTP.
 
-Completa el frontend, la reflexión y las comprobaciones manuales. Después sube el proyecto a GitHub con commits que muestren la evolución y graba un vídeo de YouTube no listado. En el vídeo demuestra las respuestas `401` y `403` y señala dónde se producen, explica la protección de incidencias ajenas y cómo se asigna el autor, y responde a la cuestión de los cambios de rol con JWT vigente.
+### Comparativa de soluciones para aplicar el cambio de inmediato
+
+| Alternativa | Cómo funciona | Ventajas | Inconvenientes |
+| --- | --- | --- | --- |
+| **1. Consultar BD en cada petición (o al validar el JWT)** | En cada petición autenticada se lee el rol actual del usuario desde la base de datos (o se compara un campo `tokenVersion`) en lugar de confiar solo en el claim `roles`. | Cambio de rol o revocación **100% inmediata**; simple de implementar sobre la arquitectura JPA actual. | Pierde el enfoque puramente *stateless* del JWT y añade una consulta SQL en cada petición (mayor latencia y carga en BD). |
+| **2. Lista de revocación / versión de token en caché (Redis)** | Guardar en memoria/Redis un `tokenVersion` por usuario o los `jti` invalidados; al cambiar el rol se incrementa la versión y las peticiones con versión antigua se rechazan con `401`. | Aplicación inmediata y mucho más rápida que consultar una BD relacional en cada petición. | Introduce nueva infraestructura (Redis) y estado compartido entre servidores; obliga al usuario a renovar el token cuando cambia el rol. |
+| **3. Access Token muy corto + Refresh Token** | El JWT de acceso caduca en pocos minutos (p. ej. 5–15 min) y el cliente lo renueva automáticamente usando un Refresh Token almacenado en BD (que sí consulta los roles actuales al emitir el nuevo JWT). | Mantiene los endpoints de negocio totalmente *stateless*; el cliente no nota cortes de sesión si renueva en segundo plano; permite revocar el Refresh Token. | El cambio no es estrictamente instantáneo (tiene una ventana máxima igual a la vida del Access Token) y requiere implementar un endpoint `/auth/refresh` y lógica de renovación en frontend. |
+
+### Solución elegida
+
+Para una aplicación real de tamaño medio, la opción más equilibrada es **combinar Access Tokens cortos con Refresh Tokens** (y, si se trata de una revocación crítica de seguridad —como degradar a un administrador o bloquear una cuenta—, complementarlo con una comprobación de `tokenVersion` en caché o en BD). En el contexto concreto de esta práctica académica (sin Redis y con pocos usuarios), si se exigiera efecto inmediato sin relogin, la solución más directa y coherente con el stack visto en clase sería **consultar el usuario/rol o un `tokenVersion` en BD mediante un `JwtAuthenticationConverter` personalizado**, asumiendo el pequeño coste de una lectura por clave primaria en cada petición.
