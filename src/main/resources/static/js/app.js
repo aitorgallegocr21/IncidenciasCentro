@@ -372,6 +372,7 @@ function logout() {
     state.incidents = [];
     state.users = [];
     $('#lookup-result').classList.add('hidden');
+    $('#lookup-result').innerHTML = '';
     updateSessionUI();
     renderIncidents();
     $('#users-container').innerHTML = '<div class="empty-state">Pulsa «Cargar usuarios» para consultar el listado (solo administradores).</div>';
@@ -485,6 +486,11 @@ async function handleLookupIncident(e) {
     const resultBox = $('#lookup-result');
     if (!id) return;
 
+    const closeLookup = () => {
+        resultBox.classList.add('hidden');
+        resultBox.innerHTML = '';
+    };
+
     try {
         const res = await apiRequest({
             method: 'GET',
@@ -499,7 +505,7 @@ async function handleLookupIncident(e) {
             </div>
             ${buildIncidentCardHtml(res.data)}
         `;
-        $('#btn-close-lookup').onclick = () => resultBox.classList.add('hidden');
+        $('#btn-close-lookup').onclick = closeLookup;
         showFeedback(`Incidencia #${id} consultada correctamente (HTTP ${res.status}).`, 'success');
     } catch (err) {
         resultBox.classList.remove('hidden');
@@ -510,7 +516,7 @@ async function handleLookupIncident(e) {
             </div>
             <div class="inline-alert" style="margin-bottom:0">${escapeHtml(err.message)}</div>
         `;
-        $('#btn-close-lookup').onclick = () => resultBox.classList.add('hidden');
+        $('#btn-close-lookup').onclick = closeLookup;
         showFeedback(err.message, 'error');
     }
 }
@@ -558,6 +564,13 @@ async function updateIncidentState(id, estado) {
             body: { estado },
             source: 'UI'
         });
+        const resultBox = $('#lookup-result');
+        if (!resultBox.classList.contains('hidden') && resultBox.querySelector(`[data-id="${id}"]`)) {
+            const oldCard = resultBox.querySelector('.card');
+            if (oldCard) {
+                oldCard.outerHTML = buildIncidentCardHtml(res.data);
+            }
+        }
         showFeedback(`Incidencia #${id} actualizada a ${res.data.estado} (HTTP ${res.status}).`, 'success');
         await loadIncidents();
     } catch (err) {
@@ -573,6 +586,11 @@ async function deleteIncident(id) {
             path: `/incidencias/${id}`,
             source: 'UI'
         });
+        const resultBox = $('#lookup-result');
+        if (!resultBox.classList.contains('hidden') && resultBox.querySelector(`[data-id="${id}"]`)) {
+            resultBox.classList.add('hidden');
+            resultBox.innerHTML = '';
+        }
         showFeedback(`Incidencia #${id} eliminada correctamente (HTTP ${res.status}).`, 'success');
         await loadIncidents();
     } catch (err) {
@@ -1059,12 +1077,12 @@ function bindEvents() {
     $('#inc-descripcion').addEventListener('input', updateIncidentCharCounters);
     $('#form-new-incident').addEventListener('submit', handleCreateIncident);
 
-    // Delegación de eventos en tarjetas de incidencias
-    $('#incidents-grid').addEventListener('click', (e) => {
+    // Delegación de eventos en tarjetas de incidencias (listado y consulta por ID)
+    $('#view-incidents').addEventListener('click', (e) => {
         const saveBtn = e.target.closest('.btn-save-state');
         if (saveBtn) {
             const id = saveBtn.dataset.id;
-            const select = $(`.select-state[data-id="${id}"]`);
+            const select = saveBtn.closest('.card-actions')?.querySelector('.select-state');
             if (select) updateIncidentState(id, select.value);
             return;
         }

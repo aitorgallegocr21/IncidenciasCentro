@@ -108,9 +108,8 @@ public class IncidenciaService {
 
     @Transactional
     public void deleteById(Long id, Authentication authentication) {
-        // Se valida que el usuario tenga una sesión activa y que el ID sea positivo
+        // Se valida que el usuario sea administrador (incluye comprobar sesión activa) y que el ID sea positivo
         validarId(id);
-        usuarioAutenticadoService.comprobarUsuarioAutenticado(authentication);
         usuarioAutenticadoService.comprobarAdministrador(authentication);
 
         // Se guarda la incidencia si existe y luego se elimina
