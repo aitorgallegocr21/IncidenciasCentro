@@ -1,0 +1,9 @@
+target/
+docker/
+.git/
+.idea/
+.openidea/
+skills/
+*.log
+.env
+.env.*
